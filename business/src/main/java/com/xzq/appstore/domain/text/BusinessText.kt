@@ -61,11 +61,7 @@ object BusinessText {
     const val POLICY_DEVICE_STORAGE_LOW = "设备可用存储不足"
     const val POLICY_NOT_PARKING = "当前非驻车状态"
 
-    const val DOWNLOAD_RECOVERED_SEGMENTS = "检测到临时分片，可继续下载"
     const val DOWNLOAD_APK_MISSING = "安装包已丢失，请重新下载"
-    const val DOWNLOAD_FILE_INCOMPLETE = "文件未完整下载，可继续下载"
-    const val DOWNLOAD_RECOVERED_PROGRESS = "已恢复临时下载进度，可继续下载"
-    const val DOWNLOAD_FILE_MISSING = "下载文件已丢失，请重新下载"
     const val DOWNLOAD_INTERRUPTED_RESUMABLE = "上次下载中断，可继续下载"
 
     const val DESCRIPTION_INSTALLED_APP = "已安装应用"
@@ -84,6 +80,7 @@ object BusinessText {
     const val UPGRADE_INSTALL_FAILED = "升级安装失败"
     const val UPGRADE_DOWNLOAD_TIMEOUT = "升级下载超时"
     const val UPGRADE_INSTALL_TIMEOUT = "升级安装超时"
+    const val UPGRADE_INSTALL_BUSY = "应用文件正被其他任务使用，请稍后重试"
     const val UPGRADE_INTERRUPTED = "升级已中断，可重试"
 
     private const val DOWNLOADING_FORMAT = "下载中 %d%%"

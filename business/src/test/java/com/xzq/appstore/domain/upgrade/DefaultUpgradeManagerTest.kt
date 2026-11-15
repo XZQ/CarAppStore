@@ -175,9 +175,10 @@ class DefaultUpgradeManagerTest {
         repository.saveApk(TEST_APP_ID, File(workDir, "cached.apk").apply { writeBytes(byteArrayOf(1)) }.absolutePath)
         var failInstall = true
         val manager = createManager(apkVerifier = targetVerifier(2L), installManagerOverride = object : InstallManager {
-            override suspend fun install(appId: String) {
+            override suspend fun install(appId: String): Boolean {
                 if (failInstall) throw java.io.IOException("installer unavailable")
                 stateCenter.updateInstall(appId, InstallStatus.INSTALLED, versionName = "2.0.0", versionCode = 2L)
+                return true
             }
             override suspend fun clearFailed(appId: String) = Unit
         }, pollIntervalMs = 1L)
@@ -187,6 +188,29 @@ class DefaultUpgradeManagerTest {
         failInstall = false
         withTimeout(2_000L) { manager.startUpgrade(TEST_APP_ID) }
         assertEquals(UpgradeStatus.NONE, stateCenter.snapshot(TEST_APP_ID).upgradeStatus)
+    }
+
+    @Test
+    fun `busy artifact lock converges upgrade immediately instead of waiting for install timeout`() = runBlocking {
+        stateCenter.syncInstalled(TEST_APP_ID, "1.0.0", 1L)
+        val apkFile = File(workDir, "test.apk").apply { writeBytes(ByteArray(1024)) }
+        repository.saveApk(TEST_APP_ID, apkFile.absolutePath)
+        val manager = createManager(installManagerOverride = object : InstallManager {
+            override suspend fun install(appId: String): Boolean {
+                // 模拟产物锁被下载命令短暂占用：安装未执行。
+                return false
+            }
+            override suspend fun clearFailed(appId: String) = Unit
+        }, pollIntervalMs = 1L)
+
+        // 若升级未快速收敛，这里会等到 30 分钟安装超时才知道结果。
+        withTimeout(2_000L) { manager.startUpgrade(TEST_APP_ID) }
+
+        val state = stateCenter.snapshot(TEST_APP_ID)
+        assertEquals(UpgradeStatus.FAILED, state.upgradeStatus)
+        assertEquals(BusinessText.UPGRADE_INSTALL_BUSY, state.errorMessage)
+        // 收敛为失败后 staged 目标版本必须被清理，不能污染下一次普通安装。
+        assertNull(repository.stagedVersion)
     }
 
     @Test
@@ -492,7 +516,10 @@ class DefaultUpgradeManagerTest {
                     onEvent(InstallEvent.Waiting)
                 }
             },
-            waitTimeoutMs = 20L,
+            // 同一超时同时作用于下载与安装两阶段：下载假件虽瞬间完成，但跑在真实 IO 调度器上，
+            // 20ms 在并行测试的调度抖动下会让下载阶段先超时（误报下载超时）。放宽到 1s 保证下载
+            // 阶段可靠完成，安装阶段因永不完成仍会在超时后收敛；测试耗时约等于该超时。
+            waitTimeoutMs = 1_000L,
             pollIntervalMs = 1L,
         )
 

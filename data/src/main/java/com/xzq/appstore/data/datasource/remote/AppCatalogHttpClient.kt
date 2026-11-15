@@ -1,7 +1,11 @@
 package com.xzq.appstore.data.datasource.remote
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -49,17 +53,36 @@ interface AppCatalogHttpClient {
 class HttpUrlConnectionAppCatalogHttpClient(
     private val requestHeadersProvider: (String) -> Map<String, String> = { emptyMap() },
 ) : AppCatalogHttpClient {
-    /** 请求目录接口并返回响应体。 */
+    /** 请求目录接口并返回响应体；协程被取消时立即断开连接，而不是干等超时占用 IO 线程。 */
     override suspend fun fetch(request: AppCatalogHttpRequest): AppCatalogHttpResponse = withContext(Dispatchers.IO) {
-        request(request)
+        val connection = openConnection(request)
+        try {
+            // 取消回调同步注册在 continuation 上，由协程机制保证取消时必然执行。
+            // 不能用 launch 哨兵 + awaitCancellation：哨兵若在启动前就被取消，其 finally 不会运行，
+            // 阻塞读会干等满 readTimeout（实测偶发 15s）。invokeOnCancellation 不受启动时序影响。
+            suspendCancellableCoroutine { continuation ->
+                continuation.invokeOnCancellation { connection.disconnect() }
+                // 阻塞请求放到独立子协程，让 continuation 先挂起，取消才能被及时处理；
+                // 取消回调断开连接后阻塞读立即以 IOException 结束，子协程随之收尾。
+                launch {
+                    continuation.resumeWith(runCatching { executeRequest(connection) })
+                }
+            }
+        } catch (failure: IOException) {
+            // 非取消的真实 IO 故障按原样上抛；取消本身以 CancellationException 传播，不会落到这里。
+            coroutineContext.ensureActive()
+            throw failure
+        } finally {
+            connection.disconnect()
+        }
     }
 
-    /** 发起 HTTP 请求并返回响应体。 */
-    private fun request(request: AppCatalogHttpRequest): AppCatalogHttpResponse {
+    /** 打开并配置目录连接；此时尚未发起网络请求。 */
+    private fun openConnection(request: AppCatalogHttpRequest): HttpURLConnection {
         val headers = request.headers + requestHeadersProvider(request.endpointUrl)
         require(headers.keys.all(HTTP_HEADER_NAME_PATTERN::matches) &&
             headers.values.none { it.contains('\r') || it.contains('\n') }) { "Invalid runtime request headers" }
-        val connection = (URL(request.endpointUrl).openConnection() as HttpURLConnection).apply {
+        return (URL(request.endpointUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MILLIS
             readTimeout = READ_TIMEOUT_MILLIS
             requestMethod = METHOD_GET
@@ -75,30 +98,30 @@ class HttpUrlConnectionAppCatalogHttpClient(
             request.eTag?.takeIf { it.isNotBlank() }?.let { setRequestProperty(HEADER_IF_NONE_MATCH, it) }
             request.lastModified?.takeIf { it.isNotBlank() }?.let { setRequestProperty(HEADER_IF_MODIFIED_SINCE, it) }
         }
-        return try {
-            val code = connection.responseCode
-            if (code == HTTP_NOT_MODIFIED) {
-                return AppCatalogHttpResponse(
-                    statusCode = code,
-                    eTag = connection.getHeaderField(HEADER_ETAG),
-                    lastModified = connection.getHeaderField(HEADER_LAST_MODIFIED),
-                    notModified = true,
-                )
-            }
-            require(code in SUCCESS_CODE_RANGE) { buildFailureMessage(code) }
-            // 预检声明长度，超限直接失败；chunked（-1）放行后由有界读取兜底。
-            require(connection.getHeaderFieldLong(HEADER_CONTENT_LENGTH, -1L) <= MAX_CATALOG_BODY_BYTES) {
-                "catalog response exceeds size limit"
-            }
-            AppCatalogHttpResponse(
+    }
+
+    /** 执行请求并读取响应；连接由调用方负责释放。 */
+    private fun executeRequest(connection: HttpURLConnection): AppCatalogHttpResponse {
+        val code = connection.responseCode
+        if (code == HTTP_NOT_MODIFIED) {
+            return AppCatalogHttpResponse(
                 statusCode = code,
-                body = connection.inputStream.use { readBoundedBody(it) },
                 eTag = connection.getHeaderField(HEADER_ETAG),
                 lastModified = connection.getHeaderField(HEADER_LAST_MODIFIED),
+                notModified = true,
             )
-        } finally {
-            connection.disconnect()
         }
+        require(code in SUCCESS_CODE_RANGE) { buildFailureMessage(code) }
+        // 预检声明长度，超限直接失败；chunked（-1）放行后由有界读取兜底。
+        require(connection.getHeaderFieldLong(HEADER_CONTENT_LENGTH, -1L) <= MAX_CATALOG_BODY_BYTES) {
+            "catalog response exceeds size limit"
+        }
+        return AppCatalogHttpResponse(
+            statusCode = code,
+            body = connection.inputStream.use { readBoundedBody(it) },
+            eTag = connection.getHeaderField(HEADER_ETAG),
+            lastModified = connection.getHeaderField(HEADER_LAST_MODIFIED),
+        )
     }
 
     /**

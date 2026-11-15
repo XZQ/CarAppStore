@@ -137,6 +137,45 @@ class DefaultPolicyCenterTest {
     }
 
     @Test
+    fun `transform 更新基于最新存储值串行叠加`() {
+        val center = DefaultPolicyCenter(
+            storageInfoProvider = plentifulStorage(),
+            localDataSource = AppLocalDataSource(context),
+            runtimeSignalProvider = FakeSignalProvider(allClearSignals()),
+        )
+
+        center.updateSettings { it.copy(parkingMode = true) }
+        center.updateSettings { it.copy(lowStorageMode = true) }
+
+        val stored = center.getStoredSettings()
+        assertTrue(stored.parkingMode)
+        assertTrue(stored.lowStorageMode)
+    }
+
+    @Test
+    fun `并发开关切换后磁盘与内存设置保持一致`() {
+        val localDataSource = AppLocalDataSource(context)
+        val center = DefaultPolicyCenter(
+            storageInfoProvider = plentifulStorage(),
+            localDataSource = localDataSource,
+            runtimeSignalProvider = FakeSignalProvider(allClearSignals()),
+        )
+
+        // 4 线程各切换 250 次：串行化后总共 1000 次（偶数次）应回到初始值，
+        // 且磁盘与内存流绝不分叉；未串行化时读旧值会丢失切换次数并出现分叉。
+        val threads = (1..4).map {
+            Thread {
+                repeat(250) { center.updateSettings { stored -> stored.copy(wifiConnected = !stored.wifiConnected) } }
+            }
+        }
+        threads.forEach { it.start() }
+        threads.forEach { it.join() }
+
+        assertEquals(true, center.getStoredSettings().wifiConnected)
+        assertEquals(center.getStoredSettings(), localDataSource.getPolicySettings())
+    }
+
+    @Test
     fun `install budget includes package staging and installation copy`() {
         val center = DefaultPolicyCenter(
             storageInfoProvider = FixedStorageInfoProvider(com.xzq.appstore.core.policy.StorageBudget.RESERVE_BYTES + 199),

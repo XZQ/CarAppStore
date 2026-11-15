@@ -6,6 +6,10 @@ import com.xzq.appstore.core.logger.AppLogger
 import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppInfo
 import com.xzq.appstore.data.model.UpgradeInfo
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
@@ -106,28 +110,78 @@ class AppRemoteDataSource(
     private val catalogCacheLock = Mutex()
     private var cachedVisibleCatalog: VisibleCatalogCache? = null
 
-    /** 加载当前生效的商店目录。 */
-    private suspend fun loadVisibleCatalog(): List<RemoteCatalogItem> = catalogCacheLock.withLock {
-        val nowNanos = monotonicClockNanos()
-        val fingerprint = catalogSource.currentRequestFingerprint()
-        cachedVisibleCatalog
-            ?.takeIf { it.fingerprint == fingerprint && it.isFresh(nowNanos) }
-            ?.let { return@withLock it.items }
+    /** 进行中的目录加载；同指纹的并发调用共享一次加载结果。 */
+    private var inFlightLoad: InFlightCatalogLoad? = null
 
-        val result = catalogSource.loadWithOrigin()
-        val fresh = result.items.filter { item ->
-            val releaseId = item.appDetail.versionCode.takeIf { it > 0 }?.let { "code:$it" }
-                ?: "name:${item.appDetail.versionName}"
-            item.governance.isVisible(item.appId, catalogChannel, installationId, releaseId)
+    /** 同一指纹的共享加载凭证：加载者完成后补全，等待者挂起等待。 */
+    private class InFlightCatalogLoad(
+        val fingerprint: String,
+        val result: CompletableDeferred<VisibleCatalogCache>,
+    )
+
+    /** 加载当前生效的商店目录。 */
+    private suspend fun loadVisibleCatalog(): List<RemoteCatalogItem> {
+        while (true) {
+            val fingerprint = catalogSource.currentRequestFingerprint()
+            // 快路径：锁内只读内存缓存，不做任何 IO。
+            catalogCacheLock.withLock {
+                freshCacheLocked(fingerprint)?.let { return it.items }
+            }
+            val mine = InFlightCatalogLoad(fingerprint, CompletableDeferred())
+            val shared = catalogCacheLock.withLock {
+                // 双检：排队期间可能已有同指纹加载完成。
+                freshCacheLocked(fingerprint)?.let { return it.items }
+                val existing = inFlightLoad?.takeIf { it.fingerprint == fingerprint }
+                if (existing == null) inFlightLoad = mine
+                existing
+            }
+            if (shared != null) {
+                // 等待者只放弃等待、不影响加载本身；加载者被取消时重新排队接管。
+                try {
+                    return shared.result.await().items
+                } catch (canceled: CancellationException) {
+                    // 自己未被取消说明是共享结果被加载者中断，重新参与加载。
+                    currentCoroutineContext().ensureActive()
+                    continue
+                }
+            }
+            // 本协程成为加载者：网络 / 磁盘 / 资源回退都在锁外执行，慢网不阻塞其他目录读者。
+            val loadedAtNanos = monotonicClockNanos()
+            try {
+                val result = catalogSource.loadWithOrigin()
+                val fresh = result.items.filter { item ->
+                    val releaseId = item.appDetail.versionCode.takeIf { it > 0 }?.let { "code:$it" }
+                        ?: "name:${item.appDetail.versionName}"
+                    item.governance.isVisible(item.appId, catalogChannel, installationId, releaseId)
+                }
+                val cache = VisibleCatalogCache(
+                    items = fresh,
+                    fingerprint = fingerprint,
+                    origin = result.origin,
+                    loadedAtNanos = loadedAtNanos,
+                )
+                catalogCacheLock.withLock {
+                    cachedVisibleCatalog = cache
+                    if (inFlightLoad === mine) inFlightLoad = null
+                }
+                mine.result.complete(cache)
+                return fresh
+            } catch (failure: Throwable) {
+                catalogCacheLock.withLock { if (inFlightLoad === mine) inFlightLoad = null }
+                if (failure is CancellationException) {
+                    // 唤醒等待者重新排队，由下一个存活调用者接管加载。
+                    mine.result.cancel(failure)
+                } else {
+                    mine.result.completeExceptionally(failure)
+                }
+                throw failure
+            }
         }
-        cachedVisibleCatalog = VisibleCatalogCache(
-            items = fresh,
-            fingerprint = fingerprint,
-            origin = result.origin,
-            loadedAtNanos = nowNanos,
-        )
-        fresh
     }
+
+    /** 读取未过期的可见目录缓存；调用方必须持有 catalogCacheLock。 */
+    private fun freshCacheLocked(fingerprint: String): VisibleCatalogCache? =
+        cachedVisibleCatalog?.takeIf { it.fingerprint == fingerprint && it.isFresh(monotonicClockNanos()) }
 
     /** 一次目录加载在内存中的快照。 */
     private data class VisibleCatalogCache(

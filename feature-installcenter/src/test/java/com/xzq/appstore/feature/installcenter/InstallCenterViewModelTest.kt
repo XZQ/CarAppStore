@@ -183,8 +183,9 @@ class InstallCenterViewModelTest {
         /** 最近一次发起安装的应用。 */
         var installedAppId: String? = null
 
-        override suspend fun install(appId: String) {
+        override suspend fun install(appId: String): Boolean {
             installedAppId = appId
+            return true
         }
 
         override suspend fun clearFailed(appId: String) = Unit

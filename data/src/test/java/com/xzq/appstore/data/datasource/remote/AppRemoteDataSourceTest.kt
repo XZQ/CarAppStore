@@ -4,6 +4,12 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.xzq.appstore.common.grayscale.GrayscaleHeaderStore
 import com.xzq.appstore.data.downloadenv.DownloadEnvironmentConfig
+import com.xzq.appstore.data.model.AppInfo
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -83,6 +89,94 @@ class AppRemoteDataSourceTest {
         nowNanos += 3_000_000_000L
         assertEquals("Catalog B", source.getHomeApps().single().name)
         assertEquals(2, httpClient.fetchCount)
+    }
+
+    @Test
+    fun `并发目录请求共享一次网络加载`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val httpClient = GatedCatalogHttpClient()
+        val source = AppRemoteDataSource(
+            context = context,
+            sourceCatalog = DownloadSourceCatalog(DownloadEnvironmentConfig()),
+            catalogEndpointUrl = "https://catalog.example.com/catalog.json",
+            httpClient = httpClient,
+            monotonicClockNanos = { 1_000_000_000L },
+        )
+
+        val first = launch { source.getHomeApps() }
+        httpClient.started.await()
+        val second = launch { source.getHomeApps() }
+        runCurrent()
+
+        // 第二个调用者必须加入同一次加载，而不是各自发起网络请求。
+        assertEquals(1, httpClient.fetchCount)
+        httpClient.release.complete(Unit)
+        first.join()
+        second.join()
+        assertEquals("Shared Catalog", source.getHomeApps().single().name)
+        assertEquals(1, httpClient.fetchCount)
+    }
+
+    @Test
+    fun `加载者被取消后等待者接管重新加载`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val httpClient = RelayCatalogHttpClient()
+        val source = AppRemoteDataSource(
+            context = context,
+            sourceCatalog = DownloadSourceCatalog(DownloadEnvironmentConfig()),
+            catalogEndpointUrl = "https://catalog.example.com/catalog.json",
+            httpClient = httpClient,
+            monotonicClockNanos = { 1_000_000_000L },
+        )
+        val waiterResult = CompletableDeferred<List<AppInfo>>()
+
+        val loader = launch { source.getHomeApps() }
+        httpClient.firstStarted.await()
+        val waiter = launch { waiterResult.complete(source.getHomeApps()) }
+        runCurrent()
+        assertEquals(1, httpClient.fetchCount)
+
+        loader.cancelAndJoin()
+
+        // 加载者中断后等待者必须重新发起加载并拿到结果，而不是悬挂等待。
+        httpClient.secondStarted.await()
+        waiter.join()
+        assertEquals("Catalog B", waiterResult.await().single().name)
+        assertEquals(2, httpClient.fetchCount)
+    }
+
+    /** 首次请求挂起直到放行，用于验证并发共享一次加载。 */
+    private class GatedCatalogHttpClient : AppCatalogHttpClient {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var fetchCount: Int = 0
+            private set
+
+        override suspend fun fetch(request: AppCatalogHttpRequest): AppCatalogHttpResponse {
+            fetchCount += 1
+            started.complete(Unit)
+            release.await()
+            return AppCatalogHttpResponse(statusCode = 200, body = catalogJson("Shared Catalog"))
+        }
+    }
+
+    /** 首次请求挂起直到被取消，第二次立即返回，用于验证等待者接管。 */
+    private class RelayCatalogHttpClient : AppCatalogHttpClient {
+        val firstStarted = CompletableDeferred<Unit>()
+        val secondStarted = CompletableDeferred<Unit>()
+        var fetchCount: Int = 0
+            private set
+
+        override suspend fun fetch(request: AppCatalogHttpRequest): AppCatalogHttpResponse {
+            fetchCount += 1
+            return if (fetchCount == 1) {
+                firstStarted.complete(Unit)
+                awaitCancellation()
+            } else {
+                secondStarted.complete(Unit)
+                AppCatalogHttpResponse(statusCode = 200, body = catalogJson("Catalog B"))
+            }
+        }
     }
 
     private class FlakyCatalogHttpClient(

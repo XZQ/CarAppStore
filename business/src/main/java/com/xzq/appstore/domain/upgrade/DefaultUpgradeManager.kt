@@ -248,7 +248,12 @@ class DefaultUpgradeManager(
         }
 
         // 第二阶段进入安装链路，等待最终安装结果决定升级是否成功。
-        installManager.install(appId)
+        // 产物被并发操作（下载命令 / 缓存清理）短暂占用时安装不会执行，
+        // 必须立即收敛为可重试失败，而不是静默跳过后空轮询到安装超时。
+        if (!installManager.install(appId)) {
+            stateCenter.updateUpgrade(appId, UpgradeStatus.FAILED, errorMessage = BusinessText.UPGRADE_INSTALL_BUSY)
+            return
+        }
         when (awaitInstallResult(appId, upgradeInfo.latestVersionCode)) {
             InstallAwaitResult.INSTALLED -> {
                 stateCenter.updateUpgrade(appId, UpgradeStatus.NONE)

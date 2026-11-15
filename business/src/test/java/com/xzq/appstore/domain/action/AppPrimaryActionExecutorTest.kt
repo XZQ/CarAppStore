@@ -17,7 +17,6 @@ import com.xzq.appstore.domain.upgrade.UpgradeBatchResult
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -215,8 +214,9 @@ class AppPrimaryActionExecutorTest {
         /** 累计记录所有安装请求，便于断言精确调用次数。 */
         val installedAppIds = mutableListOf<String>()
 
-        override suspend fun install(appId: String) {
+        override suspend fun install(appId: String): Boolean {
             installedAppIds.add(appId)
+            return true
         }
 
         override suspend fun clearFailed(appId: String) = Unit

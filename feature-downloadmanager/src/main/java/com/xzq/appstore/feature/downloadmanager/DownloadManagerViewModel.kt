@@ -194,7 +194,8 @@ class DownloadManagerViewModel(
 
     private fun updatePolicy(change: (com.xzq.appstore.data.model.PolicySettings) -> com.xzq.appstore.data.model.PolicySettings) {
         launchOperation {
-            withContext(ioDispatcher) { policyCenter.updateSettings(change(policyCenter.getStoredSettings())) }
+            // 变换交给策略中心在锁内对最新值执行，读取-变换-落盘-发布整体串行化。
+            withContext(ioDispatcher) { policyCenter.updateSettings(change) }
             refresh()
         }
     }

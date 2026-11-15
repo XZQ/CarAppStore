@@ -107,10 +107,18 @@ class DefaultPolicyCenter(
     /** 读取当前持久化的手动策略配置。 */
     override fun getStoredSettings(): PolicySettings = storedSettingsFlow.value
 
+    /** 串行化「读取-变换-落盘-发布」，快速连续更新时磁盘与内存流始终一致。 */
+    private val updateLock = Any()
+
     /** 持久化策略配置变更。 */
-    override fun updateSettings(settings: PolicySettings) {
-        localDataSource.savePolicySettings(settings)
-        storedSettingsFlow.value = settings
+    override fun updateSettings(settings: PolicySettings) = updateSettings { settings }
+
+    override fun updateSettings(update: (PolicySettings) -> PolicySettings) {
+        synchronized(updateLock) {
+            val next = update(storedSettingsFlow.value)
+            localDataSource.savePolicySettings(next)
+            storedSettingsFlow.value = next
+        }
     }
 
     companion object {

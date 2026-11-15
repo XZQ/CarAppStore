@@ -39,9 +39,9 @@ class DefaultInstallManager(
      *
      * 该方法负责策略校验、APK 校验以及消费底层安装事件。
      */
-    override suspend fun install(appId: String) {
+    override suspend fun install(appId: String): Boolean {
         require(appId.isNotBlank()) { "appId 不能为空" }
-        artifactAccess.tryUse(appId) {
+        return artifactAccess.tryUse(appId) {
             var installedSuccessfully = false
             try {
                 installInternal(appId) { installedSuccessfully = true }

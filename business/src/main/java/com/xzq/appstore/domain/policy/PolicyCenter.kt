@@ -36,6 +36,14 @@ interface PolicyCenter {
     /** 更新并持久化策略设置。 */
     fun updateSettings(settings: PolicySettings)
 
+    /**
+     * 在最新存储值上应用变换并持久化。
+     *
+     * 默认实现为「读取-变换-写入」；持有并发保护的生产实现会把读取、变换、
+     * 落盘、发布整体串行化，消除快速连续更新时的丢失更新与内存/磁盘分叉。
+     */
+    fun updateSettings(update: (PolicySettings) -> PolicySettings) = updateSettings(update(getStoredSettings()))
+
     /** 释放策略中心持有的协程与监听。默认空实现便于测试与不持有资源的对象。 */
     fun close() {}
 }

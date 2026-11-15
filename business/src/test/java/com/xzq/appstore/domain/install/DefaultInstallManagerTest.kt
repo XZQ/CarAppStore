@@ -15,9 +15,12 @@ import com.xzq.appstore.domain.state.DefaultStateCenter
 import com.xzq.appstore.domain.state.DownloadStatus
 import com.xzq.appstore.domain.state.InstallStatus
 import com.xzq.appstore.domain.state.PrimaryAction
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -61,6 +64,36 @@ class DefaultInstallManagerTest {
     }
 
     @Test
+    fun `busy artifact lock reports install not attempted without state writes`() = runBlocking {
+        val access = ApkArtifactAccess()
+        val apkFile = File(workDir, "test.apk").apply { writeBytes(ByteArray(1024)) }
+        repository.saveApk(TEST_APP_ID, apkFile.absolutePath)
+        installer.scenario = InstallScenario.SUCCESS
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val holder = launch {
+            access.tryUse(TEST_APP_ID) {
+                entered.complete(Unit)
+                release.await()
+            }
+        }
+        entered.await()
+
+        val attempted = createManager(artifactAccess = access).install(TEST_APP_ID)
+
+        // 产物被占用时安装必须显式报告「未执行」，且不写入任何安装状态。
+        assertFalse(attempted)
+        assertEquals(InstallStatus.NOT_INSTALLED, stateCenter.snapshot(TEST_APP_ID).installStatus)
+        assertNull(installer.capturedRequest)
+
+        release.complete(Unit)
+        holder.join()
+        // 锁释放后同一安装入口恢复可用。
+        assertTrue(createManager(artifactAccess = access).install(TEST_APP_ID))
+        assertEquals(InstallStatus.INSTALLED, stateCenter.snapshot(TEST_APP_ID).installStatus)
+    }
+
+    @Test
     fun `removed catalog entry becomes recoverable failure without losing APK`() = runBlocking {
         val apk = File(workDir, "cached.apk").apply { writeBytes(ByteArray(1024)) }
         repository.saveApk(TEST_APP_ID, apk.absolutePath)
@@ -79,6 +112,7 @@ class DefaultInstallManagerTest {
         try { createManager().install(TEST_APP_ID) } finally {
             assertEquals(InstallStatus.NOT_INSTALLED, stateCenter.snapshot(TEST_APP_ID).installStatus)
         }
+        Unit
     }
 
     @Test
@@ -398,6 +432,7 @@ class DefaultInstallManagerTest {
     fun `install 空白 appId 抛异常`() = runBlocking {
         val manager = createManager()
         manager.install("")
+        Unit
     }
 
     @Test(expected = IllegalArgumentException::class)
