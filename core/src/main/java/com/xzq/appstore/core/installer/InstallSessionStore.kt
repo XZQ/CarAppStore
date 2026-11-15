@@ -75,21 +75,6 @@ class InstallSessionStore(
         }
     }
 
-    /** 将上次异常中断的可恢复会话标记为“恢复后中断”。 */
-    fun markRecoveredSessionsAsInterrupted() {
-        val recoverable = getRecoverableSessions()
-        recoverable.forEach { record ->
-            save(
-                record.copy(
-                    status = InstallSessionStatus.RECOVERED_INTERRUPTED,
-                    failureCode = record.failureCode ?: InstallFailureCode.INSTALL_INTERRUPTED.name,
-                    failureMessage = record.failureMessage ?: InstallerText.SESSION_INTERRUPTED_RECOVERABLE,
-                    updatedAt = System.currentTimeMillis(),
-                )
-            )
-        }
-    }
-
     /** 获取允许用户一键重试的安装会话。 */
     fun getRetryableSessions(): List<InstallSessionRecord> {
         return readAll().filter {

@@ -24,6 +24,14 @@ android {
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
+        buildConfigField("String", "CARAPPSTORE_CATALOG_DEV_URL", buildConfigString("CARAPPSTORE_CATALOG_DEV_URL"))
+        buildConfigField("String", "CARAPPSTORE_CATALOG_TEST_URL", buildConfigString("CARAPPSTORE_CATALOG_TEST_URL"))
+        buildConfigField("String", "CARAPPSTORE_CATALOG_PROD_URL", buildConfigString("CARAPPSTORE_CATALOG_PROD_URL"))
+        buildConfigField("String", "CARAPPSTORE_DOWNLOAD_DEV_BASE_URL", buildConfigString("CARAPPSTORE_DOWNLOAD_DEV_BASE_URL"))
+        buildConfigField("String", "CARAPPSTORE_DOWNLOAD_TEST_BASE_URL", buildConfigString("CARAPPSTORE_DOWNLOAD_TEST_BASE_URL"))
+        buildConfigField("String", "CARAPPSTORE_DOWNLOAD_PROD_BASE_URL", buildConfigString("CARAPPSTORE_DOWNLOAD_PROD_BASE_URL"))
+        buildConfigField("String", "CARAPPSTORE_CATALOG_AUTH_MODE", buildConfigString("CARAPPSTORE_CATALOG_AUTH_MODE"))
+        buildConfigField("String", "CARAPPSTORE_DOWNLOAD_AUTH_MODE", buildConfigString("CARAPPSTORE_DOWNLOAD_AUTH_MODE"))
     }
 
     buildTypes {
@@ -53,17 +61,6 @@ android {
 
     buildFeatures {
         buildConfig = true
-    }
-
-    defaultConfig {
-        buildConfigField("String", "CARAPPSTORE_CATALOG_DEV_URL", buildConfigString("CARAPPSTORE_CATALOG_DEV_URL"))
-        buildConfigField("String", "CARAPPSTORE_CATALOG_TEST_URL", buildConfigString("CARAPPSTORE_CATALOG_TEST_URL"))
-        buildConfigField("String", "CARAPPSTORE_CATALOG_PROD_URL", buildConfigString("CARAPPSTORE_CATALOG_PROD_URL"))
-        buildConfigField("String", "CARAPPSTORE_DOWNLOAD_DEV_BASE_URL", buildConfigString("CARAPPSTORE_DOWNLOAD_DEV_BASE_URL"))
-        buildConfigField("String", "CARAPPSTORE_DOWNLOAD_TEST_BASE_URL", buildConfigString("CARAPPSTORE_DOWNLOAD_TEST_BASE_URL"))
-        buildConfigField("String", "CARAPPSTORE_DOWNLOAD_PROD_BASE_URL", buildConfigString("CARAPPSTORE_DOWNLOAD_PROD_BASE_URL"))
-        buildConfigField("String", "CARAPPSTORE_CATALOG_AUTH_MODE", buildConfigString("CARAPPSTORE_CATALOG_AUTH_MODE"))
-        buildConfigField("String", "CARAPPSTORE_DOWNLOAD_AUTH_MODE", buildConfigString("CARAPPSTORE_DOWNLOAD_AUTH_MODE"))
     }
 }
 

@@ -3,7 +3,6 @@ package com.xzq.appstore.data.local.store
 import com.xzq.appstore.data.local.entity.DownloadArtifactRefEntity
 import com.xzq.appstore.data.local.entity.DownloadSegmentEntity
 import com.xzq.appstore.data.local.entity.DownloadTaskEntity
-import com.xzq.appstore.data.local.entity.InstallSessionEntity
 import com.xzq.appstore.data.local.entity.InstalledAppEntity
 import com.xzq.appstore.data.local.entity.SettingsEntity
 
@@ -20,9 +19,6 @@ class InMemoryLocalStoreFacade : LocalStoreFacade {
 
     /** 内存态的下载产物引用表，按 appId 建索引。 */
     private val downloadArtifactRefs = linkedMapOf<String, DownloadArtifactRefEntity>()
-
-    /** 内存态的安装会话表，按 sessionId 建索引。 */
-    private val installSessions = linkedMapOf<Int, InstallSessionEntity>()
 
     /** 内存态的设置表，按 key 建索引。 */
     private val settings = linkedMapOf<String, SettingsEntity>()
@@ -73,14 +69,6 @@ class InMemoryLocalStoreFacade : LocalStoreFacade {
         downloadArtifactRefs.remove(appId)
     }
 
-    /** 保存安装会话记录。 */
-    override fun saveInstallSession(entity: InstallSessionEntity) {
-        installSessions[entity.sessionId] = entity
-    }
-
-    /** 读取全部安装会话记录，并按更新时间倒序输出。 */
-    override fun getInstallSessions(): List<InstallSessionEntity> = installSessions.values.sortedByDescending { it.updatedAt }
-
     /** 保存设置项。 */
     override fun saveSetting(entity: SettingsEntity) {
         settings[entity.key] = entity
@@ -93,7 +81,4 @@ class InMemoryLocalStoreFacade : LocalStoreFacade {
     override fun removeSetting(key: String) {
         settings.remove(key)
     }
-
-    /** 读取全部设置项，并按更新时间倒序输出。 */
-    override fun getAllSettings(): List<SettingsEntity> = settings.values.sortedByDescending { it.updatedAt }
 }

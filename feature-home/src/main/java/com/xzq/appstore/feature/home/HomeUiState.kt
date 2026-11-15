@@ -10,7 +10,6 @@ data class HomeUiState(
     val loading: Boolean = true,
     /** 页面当前展示的推荐应用列表。 */
     val apps: List<AppViewData> = emptyList(),
-    val recentApps: List<AppViewData> = emptyList(),
     /** 列表上方展示的策略提示。 */
     val policyPrompt: String = "",
     /** 页面当前的显式状态机。 */

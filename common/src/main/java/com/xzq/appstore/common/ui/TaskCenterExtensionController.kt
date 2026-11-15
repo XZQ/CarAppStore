@@ -1,13 +1,5 @@
 package com.xzq.appstore.common.ui
 
-interface TaskCenterExtensionController<UiState, Handlers> {
-    /** 根据扩展区状态绑定界面内容。 */
-    fun bind(uiState: UiState)
-
-    /** 绑定扩展区的交互回调。 */
-    fun bindHandlers(handlers: Handlers)
-}
-
 data class ThreeActionHandlers(
     /** 主动作按钮的点击处理。 */
     val onPrimary: () -> Unit,
@@ -45,7 +37,10 @@ abstract class BaseThreeActionExtensionController<UiState>(
     private val bindSecondaryClick: ((() -> Unit) -> Unit),
     /** 绑定第三按钮点击事件。 */
     private val bindTertiaryClick: ((() -> Unit) -> Unit),
-) : TaskCenterExtensionController<UiState, ThreeActionHandlers> {
+) {
+
+    /** 根据扩展区状态绑定界面内容，由具体控制器实现。 */
+    abstract fun bind(uiState: UiState)
 
     /** 绑定三动作扩展区的公共文案。 */
     protected fun bindCommon(summary: String, primaryText: String, secondaryText: String, tertiaryText: String) {
@@ -56,7 +51,7 @@ abstract class BaseThreeActionExtensionController<UiState>(
     }
 
     /** 绑定三动作扩展区的点击处理。 */
-    override fun bindHandlers(handlers: ThreeActionHandlers) {
+    fun bindHandlers(handlers: ThreeActionHandlers) {
         bindPrimaryClick(handlers.onPrimary)
         bindSecondaryClick(handlers.onSecondary)
         bindTertiaryClick(handlers.onTertiary)
@@ -86,7 +81,10 @@ abstract class BaseFiveActionExtensionController<UiState>(
     private val bindFourthClick: ((() -> Unit) -> Unit),
     /** 绑定第五按钮点击事件。 */
     private val bindFifthClick: ((() -> Unit) -> Unit),
-) : TaskCenterExtensionController<UiState, FiveActionHandlers> {
+) {
+
+    /** 根据扩展区状态绑定界面内容，由具体控制器实现。 */
+    abstract fun bind(uiState: UiState)
 
     /** 绑定五动作扩展区的公共文案。 */
     protected fun bindCommon(summary: String, firstText: String, secondText: String, thirdText: String, fourthText: String, fifthText: String) {
@@ -99,7 +97,7 @@ abstract class BaseFiveActionExtensionController<UiState>(
     }
 
     /** 绑定五动作扩展区的点击处理。 */
-    override fun bindHandlers(handlers: FiveActionHandlers) {
+    fun bindHandlers(handlers: FiveActionHandlers) {
         bindFirstClick(handlers.onFirst)
         bindSecondClick(handlers.onSecond)
         bindThirdClick(handlers.onThird)

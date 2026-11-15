@@ -3,7 +3,6 @@ package com.xzq.appstore.data.local.store
 import com.xzq.appstore.data.local.entity.DownloadArtifactRefEntity
 import com.xzq.appstore.data.local.entity.DownloadSegmentEntity
 import com.xzq.appstore.data.local.entity.DownloadTaskEntity
-import com.xzq.appstore.data.local.entity.InstallSessionEntity
 import com.xzq.appstore.data.local.entity.InstalledAppEntity
 import com.xzq.appstore.data.local.entity.SettingsEntity
 
@@ -41,12 +40,6 @@ interface LocalStoreFacade {
     /** 删除下载产物引用记录。 */
     fun removeDownloadArtifactRef(appId: String)
 
-    /** 保存安装会话记录。 */
-    fun saveInstallSession(entity: InstallSessionEntity)
-
-    /** 读取全部安装会话记录。 */
-    fun getInstallSessions(): List<InstallSessionEntity>
-
     /** 保存设置项。 */
     fun saveSetting(entity: SettingsEntity)
 
@@ -55,7 +48,4 @@ interface LocalStoreFacade {
 
     /** 删除指定设置项。 */
     fun removeSetting(key: String)
-
-    /** 读取全部设置项。 */
-    fun getAllSettings(): List<SettingsEntity>
 }

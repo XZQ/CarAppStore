@@ -4,7 +4,6 @@ import com.xzq.appstore.core.storage.VersionedJsonStore
 import com.xzq.appstore.data.local.entity.DownloadArtifactRefEntity
 import com.xzq.appstore.data.local.entity.DownloadSegmentEntity
 import com.xzq.appstore.data.local.entity.DownloadTaskEntity
-import com.xzq.appstore.data.local.entity.InstallSessionEntity
 import com.xzq.appstore.data.local.entity.InstalledAppEntity
 import com.xzq.appstore.data.local.entity.SettingsEntity
 import org.json.JSONArray
@@ -177,50 +176,6 @@ class JsonBackedLocalStoreFacade(
         updateStore { root -> root.removeObjectInMap("downloadArtifactRefs", appId) }
     }
 
-    /** 保存安装会话记录。 */
-    override fun saveInstallSession(entity: InstallSessionEntity) {
-        updateStore { root ->
-            root.putObjectInMap("installSessions", entity.sessionId.toString(), JSONObject().apply {
-                put("sessionId", entity.sessionId)
-                put("appId", entity.appId)
-                put("packageName", entity.packageName)
-                put("apkPath", entity.apkPath)
-                put("targetVersion", entity.targetVersion)
-                put("targetVersionCode", entity.targetVersionCode)
-                put("signerCertificateSha256", JSONArray(entity.signerCertificateSha256.toList()))
-                put("status", entity.status)
-                put("progress", entity.progress)
-                put("failureCode", entity.failureCode)
-                put("failureMessage", entity.failureMessage)
-                put("createdAt", entity.createdAt)
-                put("updatedAt", entity.updatedAt)
-            })
-        }
-    }
-
-    /** 读取全部安装会话记录，并按更新时间倒序输出。 */
-    override fun getInstallSessions(): List<InstallSessionEntity> {
-        return readMap("installSessions").values.map { value ->
-            InstallSessionEntity(
-                sessionId = value.optInt("sessionId"),
-                appId = value.optString("appId"),
-                packageName = value.optString("packageName"),
-                apkPath = value.optString("apkPath"),
-                targetVersion = value.optString("targetVersion"),
-                targetVersionCode = value.optLong("targetVersionCode", 0L),
-                signerCertificateSha256 = value.optJSONArray("signerCertificateSha256")?.let { array ->
-                    (0 until array.length()).map { array.getString(it) }.toSet()
-                }.orEmpty(),
-                status = value.optString("status"),
-                progress = value.optInt("progress"),
-                failureCode = value.optString("failureCode").ifBlank { null },
-                failureMessage = value.optString("failureMessage").ifBlank { null },
-                createdAt = value.optLong("createdAt"),
-                updatedAt = value.optLong("updatedAt"),
-            )
-        }.sortedByDescending { it.updatedAt }
-    }
-
     /** 保存设置项。 */
     override fun saveSetting(entity: SettingsEntity) {
         updateStore { root ->
@@ -243,13 +198,6 @@ class JsonBackedLocalStoreFacade(
         updateStore { root -> root.removeObjectInMap("settings", key) }
     }
 
-    /** 读取全部设置项，并按更新时间倒序输出。 */
-    override fun getAllSettings(): List<SettingsEntity> {
-        return readMap("settings").values.map { value ->
-            SettingsEntity(key = value.optString("key"), value = value.optString("value"), updatedAt = value.optLong("updatedAt"))
-        }.sortedByDescending { it.updatedAt }
-    }
-
     /** 读取结构化 store 的当前根节点。 */
     private fun readRoot(): JSONObject = jsonStore.read { it }
 
@@ -259,7 +207,6 @@ class JsonBackedLocalStoreFacade(
         put("downloadTasks", JSONObject())
         put("downloadSegments", JSONObject())
         put("downloadArtifactRefs", JSONObject())
-        put("installSessions", JSONObject())
         put("settings", JSONObject())
     }
 
@@ -276,7 +223,6 @@ class JsonBackedLocalStoreFacade(
             copyObjectSectionFrom(legacyRoot, "downloadTasks")
             copyObjectSectionFrom(legacyRoot, "downloadSegments")
             copyObjectSectionFrom(legacyRoot, "downloadArtifactRefs")
-            copyObjectSectionFrom(legacyRoot, "installSessions")
             copyObjectSectionFrom(legacyRoot, "settings")
         }
     }

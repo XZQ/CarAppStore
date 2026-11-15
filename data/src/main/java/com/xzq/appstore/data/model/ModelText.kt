@@ -80,7 +80,6 @@ object ModelText {
     private const val UPGRADE_SUMMARY_FORMAT = "当前可执行升级 %d 项，失败待重试 %d 项。"
     private const val UPGRADE_PRIMARY_FORMAT = "批量开始升级（%d）"
     private const val UPGRADE_SECONDARY_FORMAT = "批量重试失败（%d）"
-    private const val DEMO_DETAIL_DESCRIPTION_FORMAT = "%s，这是一个用于演示的详情页数据。"
 
     /** 生成自动续传按钮文案。 */
     fun autoResumeText(enabled: Boolean): String = AUTO_RESUME_FORMAT.format(if (enabled) SWITCH_ON else SWITCH_OFF)
@@ -125,7 +124,4 @@ object ModelText {
 
     /** 生成升级中心第二按钮文案。 */
     fun upgradeCenterSecondaryText(failedCount: Int): String = UPGRADE_SECONDARY_FORMAT.format(failedCount)
-
-    /** 生成演示详情描述文案。 */
-    fun demoDetailDescription(description: String): String = DEMO_DETAIL_DESCRIPTION_FORMAT.format(description)
 }

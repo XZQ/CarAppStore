@@ -25,7 +25,4 @@ data class UpgradeBatchResult(
     val succeeded: List<String> = emptyList(),
     val failed: Map<String, String> = emptyMap(),
     val skipped: Map<String, String> = emptyMap(),
-) {
-    /** 是否全部成功。 */
-    val allSucceeded: Boolean get() = failed.isEmpty() && skipped.isEmpty()
-}
+)
