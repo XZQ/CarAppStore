@@ -12,7 +12,12 @@ local.properties
 *.p12
 *.pfx
 captures/
-externalNativeBuild/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.hprof
+*.log
 .DS_Store
 /.workbuddy/
 /.zcode/
