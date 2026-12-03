@@ -3,6 +3,7 @@ package com.xzq.appstore.core.tracker
 import com.xzq.appstore.core.logger.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -20,6 +21,9 @@ open class EventTracker(private val reporter: EventReporter = NoOpEventReporter,
     private val pendingEvents = ArrayDeque<TrackedEvent>()
     private val pendingLock = Any()
 
+    /** 串行化入队、上报和移除，避免并发 forward 相互误删待重试事件。 */
+    private val forwardLock = Any()
+
     /** 记录一次业务事件。 */
     open fun track(event: String) {
         runCatching { logger.d(TAG, event) }
@@ -31,7 +35,7 @@ open class EventTracker(private val reporter: EventReporter = NoOpEventReporter,
      * 上报通道返回 false 或抛异常时事件不会丢弃：它留在内存队列里，随下一条事件一起重试，
      * 直到被接收。队列有上限，长时间离线时丢弃最旧的事件，避免无界内存增长。
      */
-    protected fun forward(event: TrackedEvent) {
+    protected fun forward(event: TrackedEvent) = synchronized(forwardLock) {
         val batch = synchronized(pendingLock) {
             pendingEvents.addLast(event)
             while (pendingEvents.size > MAX_PENDING_EVENTS) {
@@ -47,7 +51,7 @@ open class EventTracker(private val reporter: EventReporter = NoOpEventReporter,
             false
         }
         if (accepted) {
-            // 只移除本次成功上报的前 batch.size 条，期间新追加的事件继续保留。
+            // 只移除本次成功上报的前 batch.size 条；临界区串行化保证不会误删其他批次。
             synchronized(pendingLock) {
                 repeat(batch.size) { pendingEvents.removeFirstOrNull() }
             }
@@ -75,6 +79,7 @@ open class EventTracker(private val reporter: EventReporter = NoOpEventReporter,
  * 落盘在专用后台作用域内串行执行：调用方通常处于主线程（页面曝光、按钮点击），
  * 不应在调用线程上同步打开/追加/关闭日志文件。
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class FileEventTracker(
     private val eventLogFile: File,
     reporter: EventReporter = NoOpEventReporter,

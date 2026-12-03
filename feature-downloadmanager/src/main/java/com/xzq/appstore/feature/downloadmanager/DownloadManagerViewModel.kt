@@ -155,12 +155,16 @@ class DownloadManagerViewModel(
         }
     }
 
+    /** 页面回到前台时刷新权限等系统事实对应的页面状态。 */
+    fun refreshSystemFacts() {
+        launchOperation { refresh(showLoading = false) }
+    }
+
     /** 切换自动恢复开关。 */
     fun onToggleAutoResume() {
         launchOperation {
             withContext(ioDispatcher) {
-                val current = downloadManager.getPreferences()
-                downloadManager.updatePreferences(current.copy(autoResumeOnLaunch = !current.autoResumeOnLaunch))
+                downloadManager.updatePreferences { it.copy(autoResumeOnLaunch = !it.autoResumeOnLaunch) }
             }
             refresh()
         }
@@ -170,8 +174,7 @@ class DownloadManagerViewModel(
     fun onToggleAutoRetry() {
         launchOperation {
             withContext(ioDispatcher) {
-                val current = downloadManager.getPreferences()
-                downloadManager.updatePreferences(current.copy(autoRetryEnabled = !current.autoRetryEnabled))
+                downloadManager.updatePreferences { it.copy(autoRetryEnabled = !it.autoRetryEnabled) }
             }
             refresh()
         }
@@ -235,8 +238,8 @@ class DownloadManagerViewModel(
                 // 先按当前筛选条件得到可见任务，再计算统计信息和开关区状态。
                 val visibleTasks = allTasks.filter { selectedFilter.matches(it.overallStatus) }
                 val visibleInstallTasks = allInstallTasks.filter { selectedFilter.matches(it.overallStatus) }
-                val downloadStats = appManager.getDownloadTaskStats()
-                val installStats = appManager.getInstallTaskStats()
+                val downloadStats = buildTaskStats(allTasks.map { it.overallStatus })
+                val installStats = buildTaskStats(allInstallTasks.map { it.overallStatus })
                 val visibleTaskCount = visibleTasks.size + visibleInstallTasks.size
 
                 DownloadManagerUiState(
@@ -283,6 +286,14 @@ class DownloadManagerViewModel(
             )
         }
     }
+
+    /** 与 AppManager 统计口径一致，直接基于本次已加载列表计算，避免重复全量查询。 */
+    private fun buildTaskStats(statuses: List<TaskOverallStatus>): TaskCenterStats = TaskCenterStats(
+        activeCount = statuses.count { it == TaskOverallStatus.ACTIVE },
+        pendingCount = statuses.count { it == TaskOverallStatus.PENDING },
+        failedCount = statuses.count { it == TaskOverallStatus.FAILED },
+        completedCount = statuses.count { it == TaskOverallStatus.COMPLETED },
+    )
 
     /** 操作异常反馈到页面，取消继续传播，后续重试仍可执行。 */
     private fun launchOperation(operation: suspend () -> Unit) {

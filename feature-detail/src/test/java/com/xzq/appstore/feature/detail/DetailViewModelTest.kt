@@ -33,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import com.xzq.appstore.data.model.PolicySettings
@@ -63,6 +64,52 @@ class DetailViewModelTest {
         assertEquals(TEST_APP_DETAIL, viewModel.uiState.value.appDetail)
         assertEquals(TEST_APP_DETAIL.appId, upgradeManager.checkedUpgradeAppIds.single())
         assertEquals(PrimaryAction.DOWNLOAD, viewModel.uiState.value.primaryAction)
+    }
+
+    @Test
+    fun `页面恢复刷新会重新计算策略和主动作`() = runTest {
+        val policy = FakePolicyCenter()
+        val stateCenter = DefaultStateCenter()
+        val viewModel = DetailViewModel(
+            appManager = FakeAppManager(), downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(),
+            stateCenter = stateCenter, policyCenter = policy, ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+        viewModel.load(TEST_APP_DETAIL.appId)
+        advanceUntilIdle()
+        policy.downloadAllowed = false
+        stateCenter.syncInstalled(TEST_APP_DETAIL.appId, TEST_APP_DETAIL.versionName)
+
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals("download blocked", viewModel.uiState.value.interceptReason)
+        assertEquals(PrimaryAction.OPEN, viewModel.uiState.value.primaryAction)
+    }
+
+    @Test
+    fun `本地 APK 的安装拦截会计入包体大小`() = runTest {
+        val policy = FakePolicyCenter()
+        val stateCenter = DefaultStateCenter()
+        val viewModel = DetailViewModel(
+            appManager = FakeAppManager(), downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(),
+            stateCenter = stateCenter, policyCenter = policy, ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+        viewModel.load(TEST_APP_DETAIL.appId)
+        advanceUntilIdle()
+        val apk = File.createTempFile("detail-policy", ".apk").apply { writeBytes(ByteArray(128)) }
+        try {
+            stateCenter.updateDownload(TEST_APP_DETAIL.appId, DownloadStatus.COMPLETED, progress = 100, localApkPath = apk.absolutePath)
+            policy.installAllowedForSize = false
+
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            assertEquals("install storage blocked", viewModel.uiState.value.interceptReason)
+        } finally {
+            apk.delete()
+        }
     }
 
     @Test
@@ -257,10 +304,15 @@ class DetailViewModelTest {
     private class FakePolicyCenter : PolicyCenter {
         /** 测试策略流。 */
         private val settingsFlow = MutableStateFlow(PolicySettings())
+        var downloadAllowed = true
+        var installAllowedForSize = true
 
-        override fun canDownload(appId: String): PolicyResult = PolicyResult(true)
+        override fun canDownload(appId: String): PolicyResult = PolicyResult(downloadAllowed, "download blocked")
 
         override fun canInstall(appId: String): PolicyResult = PolicyResult(true)
+
+        override fun canInstall(appId: String, apkBytes: Long): PolicyResult =
+            PolicyResult(installAllowedForSize, "install storage blocked")
 
         override fun canUpgrade(appId: String): PolicyResult = PolicyResult(true)
 

@@ -4,9 +4,13 @@ import com.xzq.appstore.core.logger.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class EventReporterTest {
     @Test
@@ -124,6 +128,52 @@ class EventReporterTest {
         repeat(205) { index -> tracker.track("event_$index") }
 
         assertEquals("长时间上报失败时内存必须有界", 200, tracker.pendingEventCount())
+    }
+
+    @Test
+    fun `并发 forward 串行上报且不重复或误删事件`() {
+        val firstReportEntered = CountDownLatch(1)
+        val releaseFirstReport = CountDownLatch(1)
+        val secondForwardStarted = CountDownLatch(1)
+        val secondReportEntered = CountDownLatch(1)
+        val batches = java.util.Collections.synchronizedList(mutableListOf<List<TrackedEvent>>())
+        val reporter = object : EventReporter {
+            override fun report(events: List<TrackedEvent>): Boolean {
+                batches += events.toList()
+                if (events.singleOrNull()?.payload == "first_event") {
+                    firstReportEntered.countDown()
+                    check(releaseFirstReport.await(5, TimeUnit.SECONDS))
+                } else if (events.singleOrNull()?.payload == "second_event") {
+                    secondReportEntered.countDown()
+                }
+                return true
+            }
+        }
+        val tracker = object : EventTracker(reporter) {
+            fun forwardEvent(event: TrackedEvent) = forward(event)
+        }
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val first = executor.submit { tracker.forwardEvent(TrackedEvent(1L, "first_event")) }
+            assertTrue(firstReportEntered.await(5, TimeUnit.SECONDS))
+            val second = executor.submit {
+                secondForwardStarted.countDown()
+                tracker.forwardEvent(TrackedEvent(2L, "second_event"))
+            }
+            assertTrue(secondForwardStarted.await(5, TimeUnit.SECONDS))
+            assertFalse("首个批次上报期间不应进入第二个 reporter", secondReportEntered.await(100, TimeUnit.MILLISECONDS))
+
+            releaseFirstReport.countDown()
+            first.get(5, TimeUnit.SECONDS)
+            second.get(5, TimeUnit.SECONDS)
+
+            assertEquals(listOf(listOf("first_event"), listOf("second_event")), batches.map { batch -> batch.map { it.payload } })
+            assertEquals(0, tracker.pendingEventCount())
+        } finally {
+            releaseFirstReport.countDown()
+            executor.shutdownNow()
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS))
+        }
     }
 
     @Test

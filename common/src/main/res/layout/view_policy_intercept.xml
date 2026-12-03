@@ -28,7 +28,8 @@
     <Button
         android:id="@+id/btnInterceptAction"
         android:layout_width="wrap_content"
-        android:layout_height="42dp"
+        android:layout_height="@dimen/spacing_48dp"
+        android:minHeight="@dimen/spacing_48dp"
         android:layout_marginTop="@dimen/spacing_12dp"
         android:background="@drawable/bg_primary_button"
         android:text="@string/ui_policy_intercept_action"

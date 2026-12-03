@@ -7,4 +7,4 @@ APK binaries and `catalog.json` remain in ignored `local-apks/`; this directory 
 3. Run `python tools/local-sim/serve.py` from the repository root.
 4. Select LOCAL_SIM in the debug developer settings. The app restarts to rebuild its environment; emulator traffic uses `http://10.0.2.2:8080`.
 
-The debug manifest allows cleartext only for `10.0.2.2`. Release builds retain the platform default and do not permit the local HTTP server.
+The server binds to `127.0.0.1` by default. Use `--host 0.0.0.0` only on a trusted network when a physical device must reach it; the debug cleartext allowlist and LOCAL_SIM endpoint must also be adapted to the device-reachable host. The current out-of-box debug manifest allows cleartext only for `10.0.2.2`. Release builds retain the platform default and do not permit the local HTTP server.

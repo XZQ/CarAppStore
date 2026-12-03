@@ -24,6 +24,9 @@ import com.xzq.appstore.domain.state.DefaultStateCenter
 import com.xzq.appstore.domain.state.DownloadStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -38,10 +41,31 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class DefaultDownloadManagerTest {
+    @Test
+    fun `并发偏好变换不会丢失更新`() = runBlocking {
+        val harness = TestHarness()
+        val initialMaxRetryCount = harness.manager.getPreferences().maxAutoRetryCount
+        harness.repository.preferenceOperationDelayMs = 1L
+        val dispatcher = Executors.newFixedThreadPool(8).asCoroutineDispatcher()
+        try {
+            val updates = (1..100).map {
+                async(dispatcher) {
+                    harness.manager.updatePreferences { it.copy(maxAutoRetryCount = it.maxAutoRetryCount + 1) }
+                }
+            }
+            withTimeout(5_000) { updates.awaitAll() }
+            assertEquals(initialMaxRetryCount + 100, harness.manager.getPreferences().maxAutoRetryCount)
+        } finally {
+            dispatcher.close()
+            harness.manager.close()
+        }
+    }
+
     @Test
     fun `redownload after invalid APK exposes pause resume and install actions`() = runBlocking {
         val harness = TestHarness()
@@ -753,6 +777,9 @@ class DefaultDownloadManagerTest {
         /** 下载偏好配置。 */
         private var downloadPreferences = DownloadPreferences()
 
+        /** 并发测试中放大读取与落盘之间的竞态窗口。 */
+        var preferenceOperationDelayMs = 0L
+
         override suspend fun getHomeApps(): List<AppInfo> = emptyList()
 
         override suspend fun getAppDetail(appId: String): AppDetail {
@@ -835,9 +862,13 @@ class DefaultDownloadManagerTest {
         /** 创建一条不存在的 APK 路径，用于模拟失效的完成记录。 */
         fun createMissingDownloadFilePathForTest(): String = File(workDir, "downloads/missing-$TEST_APP_ID.apk").absolutePath
 
-        override suspend fun getDownloadPreferences(): DownloadPreferences = downloadPreferences
+        override suspend fun getDownloadPreferences(): DownloadPreferences {
+            delay(preferenceOperationDelayMs)
+            return downloadPreferences
+        }
 
         override suspend fun saveDownloadPreferences(preferences: DownloadPreferences) {
+            delay(preferenceOperationDelayMs)
             downloadPreferences = preferences
         }
 

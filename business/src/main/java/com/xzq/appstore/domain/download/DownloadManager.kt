@@ -40,4 +40,9 @@ interface DownloadManager {
 
     /** 持久化新的下载偏好配置。 */
     suspend fun updatePreferences(preferences: DownloadPreferences)
+
+    /** 基于最新偏好执行变换并持久化；默认实现供未提供原子更新的实现兼容使用。 */
+    suspend fun updatePreferences(update: (DownloadPreferences) -> DownloadPreferences) {
+        updatePreferences(update(getPreferences()))
+    }
 }

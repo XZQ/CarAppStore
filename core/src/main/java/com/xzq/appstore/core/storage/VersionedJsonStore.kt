@@ -187,7 +187,7 @@ class VersionedJsonStore(
         // FileOutputStream 打开目录在 Android/Linux 会抛 EISDIR，必须用只读 FileChannel；
         // Windows 不支持目录 fsync，失败时保持尽力而为。
         runCatching {
-            FileChannel.open(storeFile.parentFile.toPath(), StandardOpenOption.READ).use { channel ->
+            FileChannel.open(requireNotNull(storeFile.parentFile) { "store file parent is missing" }.toPath(), StandardOpenOption.READ).use { channel ->
                 channel.force(true)
             }
         }

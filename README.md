@@ -78,7 +78,7 @@ CarAppStore 是一个跨平台应用分发与管理 App 的 Android 客户端实
 | 类别 | 选型 |
 | --- | --- |
 | 语言 | Kotlin 2.0.0 |
-| 构建 | Gradle 8.14.3 · Android Gradle Plugin 8.13.2 |
+| 构建 | Gradle 8.14.8 · Android Gradle Plugin 8.13.2 |
 | JDK | 21（`compileOptions` / `jvmTarget` / CI 基线一致） |
 | SDK | compileSdk 36 · targetSdk 36 · minSdk 26 |
 | 架构 | MVVM + 单向数据流，手动依赖装配（`AppContainer`） |
@@ -136,7 +136,7 @@ macOS / Linux / Git Bash：
 
 ```bash
 python tools/local-sim/generate_catalog.py
-python tools/local-sim/serve.py     # 监听 0.0.0.0:8080，支持 Range
+python tools/local-sim/serve.py     # 默认监听 127.0.0.1:8080，支持 Range；物理设备场景可显式 --host 0.0.0.0
 ```
 
 在 App 的「开发者设置」中切到 **LOCAL_SIM** 环境（App 会重启重建依赖容器），即可用模拟器 `10.0.2.2:8080` 访问本地目录与 APK，验证「浏览 → 详情 → 下载 → 暂停续传 → 安装」。完整步骤见 [docs/32-本地验证指南.md](docs/32-本地验证指南.md)。

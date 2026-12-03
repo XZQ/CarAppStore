@@ -29,6 +29,12 @@ class DownloadManagerFragment : BaseTaskCenterFragment() {
     /** 下载偏好扩展区控制器。 */
     private var preferencesController: DownloadCenterPreferencesController? = null
 
+    /** 最近一次页面恢复时确认的安装权限事实。 */
+    private var canRequestPackageInstaller = false
+
+    /** 服务是否已完成初始化，避免 onResume 提前访问尚未就绪的依赖。 */
+    private var servicesReady = false
+
     /** 下载中心 ViewModel。 */
     private val viewModel: DownloadManagerViewModel by viewModels {
         DownloadManagerViewModelFactory(
@@ -111,6 +117,14 @@ class DownloadManagerFragment : BaseTaskCenterFragment() {
         )
         observeState()
         viewModel.load()
+        servicesReady = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!servicesReady) return
+        canRequestPackageInstaller = canRequestPackageInstalls()
+        viewModel.refreshSystemFacts()
     }
 
     /** 订阅下载中心 UI 状态，并刷新头部、扩展区和任务列表。 */
@@ -197,7 +211,7 @@ class DownloadManagerFragment : BaseTaskCenterFragment() {
                 title = getString(R.string.ui_permission_title),
                 desc = getString(R.string.ui_permission_desc),
                 actionText = getString(R.string.ui_permission_action),
-                showPanel = state.readyInstallCount > 0 && !canRequestPackageInstalls(),
+                showPanel = state.readyInstallCount > 0 && !canRequestPackageInstaller,
                 onAction = ::openInstallPermissionSettings,
             )
 
@@ -252,6 +266,7 @@ class DownloadManagerFragment : BaseTaskCenterFragment() {
         super.onDestroyView()
         preferencesController = null
         preferencesBinding = null
+        servicesReady = false
         _binding = null
     }
 

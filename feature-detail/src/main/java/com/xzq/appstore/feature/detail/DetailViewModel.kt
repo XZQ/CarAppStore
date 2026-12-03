@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class DetailViewModel(
     /** 提供详情页应用详情和卡片状态数据。 */
@@ -96,6 +97,31 @@ class DetailViewModel(
         loadJob = viewModelScope.launch { loadDetail(appId) }
     }
 
+    /** 页面回到前台时重新计算策略与主动作，不重复注册观察者或重载静态详情。 */
+    fun refresh() {
+        if (!::currentAppId.isInitialized) return
+        viewModelScope.launch {
+            val (prompt, reason) = withContext(ioDispatcher) {
+                appManager.getPolicyPrompt() to computeInterceptReason(currentAppId)
+            }
+            val appState = stateCenter.snapshot(currentAppId)
+            _uiState.update {
+                val action = resolvePlatformPrimaryAction(
+                    action = appState.primaryAction,
+                    currentPlatformSupported = it.appDetail?.currentPlatformSupported ?: true,
+                )
+                it.copy(
+                    policyPrompt = prompt,
+                    interceptReason = reason,
+                    stateText = if (action == PrimaryAction.UNSUPPORTED) BusinessText.STATUS_PLATFORM_UNSUPPORTED else appState.statusText,
+                    statusTone = CarUiStyle.resolveStatusTone(appState),
+                    primaryAction = action,
+                    progress = appState.progress,
+                )
+            }
+        }
+    }
+
     /** 处理详情页主按钮点击。 */
     fun onPrimaryClick() {
         viewModelScope.launch {
@@ -145,6 +171,10 @@ class DetailViewModel(
         if (!currentPlatformSupported) {
             return BusinessText.STATUS_PLATFORM_UNSUPPORTED
         }
-        return policyCenter.canDownload(appId).let { result -> if (!result.allow) result.reason else "" }
+        val apkBytes = stateCenter.snapshot(appId).localApkPath
+            ?.let { path -> runCatching { File(path).length() }.getOrNull() }
+            ?.takeIf { it > 0L }
+        val result = if (apkBytes != null) policyCenter.canInstall(appId, apkBytes) else policyCenter.canDownload(appId)
+        return if (!result.allow) result.reason else ""
     }
 }

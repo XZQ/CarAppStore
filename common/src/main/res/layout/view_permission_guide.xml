@@ -27,7 +27,8 @@
     <Button
         android:id="@+id/btnPermissionAction"
         android:layout_width="wrap_content"
-        android:layout_height="40dp"
+        android:layout_height="@dimen/spacing_48dp"
+        android:minHeight="@dimen/spacing_48dp"
         android:layout_marginTop="@dimen/spacing_10dp"
         android:background="@drawable/bg_primary_button"
         android:textAllCaps="false"

@@ -47,7 +47,7 @@ class SearchViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     @Test
-    fun `keyword and category are saved before debounce and restored in a fresh model`() = runTest {
+    fun `keyword category and committed query are saved and restored in a fresh model`() = runTest {
         fun model(handle: androidx.lifecycle.SavedStateHandle) = SearchViewModel(
             FakeAppManager(), DefaultStateCenter(), RecordingDownloadManager(), RecordingInstallManager(),
             RecordingUpgradeManager(), FakePolicyCenter(), ioDispatcher = mainDispatcherRule.dispatcher,
@@ -56,9 +56,37 @@ class SearchViewModelTest {
         val original = model(handle)
         original.search("unfinished input")
         original.selectCategory("工具")
+        runCurrent()
         val restored = model(androidx.lifecycle.SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
         assertEquals("unfinished input", restored.uiState.value.keyword)
         assertEquals("工具", restored.uiState.value.selectedCategory)
+        assertEquals("unfinished input", restored.uiState.value.committedQuery)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `未执行查询不会覆盖已保存的 committedQuery`() = runTest {
+        val handle = androidx.lifecycle.SavedStateHandle()
+        val viewModel = SearchViewModel(
+            FakeAppManager(), DefaultStateCenter(), RecordingDownloadManager(), RecordingInstallManager(),
+            RecordingUpgradeManager(), FakePolicyCenter(), ioDispatcher = mainDispatcherRule.dispatcher,
+            savedStateHandle = handle,
+        )
+        viewModel.load()
+        advanceUntilIdle()
+        viewModel.search("demo")
+        advanceTimeBy(301)
+        runCurrent()
+        assertEquals("demo", viewModel.uiState.value.committedQuery)
+
+        viewModel.search("unfinished")
+        val restored = SearchViewModel(
+            FakeAppManager(), DefaultStateCenter(), RecordingDownloadManager(), RecordingInstallManager(),
+            RecordingUpgradeManager(), FakePolicyCenter(), ioDispatcher = mainDispatcherRule.dispatcher,
+            savedStateHandle = androidx.lifecycle.SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }),
+        )
+        assertEquals("unfinished", restored.uiState.value.keyword)
+        assertEquals("demo", restored.uiState.value.committedQuery)
         advanceUntilIdle()
     }
 

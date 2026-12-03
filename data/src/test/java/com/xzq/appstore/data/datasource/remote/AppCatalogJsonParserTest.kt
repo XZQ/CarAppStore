@@ -214,6 +214,70 @@ class AppCatalogJsonParserTest {
         assertNull(AppCatalogJsonParser.parse(typeOnly).single().appDetail.checksumValue)
     }
 
+    @Test
+    fun `目录拒绝显式非数组类型的列表字段`() {
+        val fields = listOf(
+            "supportedPlatforms",
+            "signerCertificateSha256",
+            "screenshotUrls",
+            "searchKeywords",
+            "allowedChannels",
+            "blockedChannels",
+        )
+        fields.forEach { field ->
+            listOf(JSONObject.NULL, "[]", JSONObject(), 1, true).forEach { value ->
+                assertThrows("$field 不应接受 $value", IllegalArgumentException::class.java) {
+                    AppCatalogJsonParser.parse(catalogWithField(field, value))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `目录拒绝列表中的非字符串元素`() {
+        listOf("supportedPlatforms", "signerCertificateSha256", "screenshotUrls", "searchKeywords", "allowedChannels", "blockedChannels")
+            .forEach { field ->
+                assertThrows(IllegalArgumentException::class.java) {
+                    AppCatalogJsonParser.parse(catalogWithField(field, JSONArray().put(1).put(true).put(JSONObject.NULL)))
+                }
+            }
+    }
+
+    @Test
+    fun `目录拒绝未知或类型错误的下载策略与上架状态`() {
+        mapOf("sourcePolicy" to "FUTURE_POLICY", "listingState" to "FUTURE_STATE").forEach { (field, value) ->
+            assertThrows(IllegalArgumentException::class.java) {
+                AppCatalogJsonParser.parse(catalogWithField(field, value))
+            }
+        }
+        listOf("sourcePolicy", "listingState").forEach { field ->
+            listOf(JSONObject.NULL, 1, true, JSONObject(), JSONArray()).forEach { value ->
+                assertThrows(IllegalArgumentException::class.java) {
+                    AppCatalogJsonParser.parse(catalogWithField(field, value))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `目录保留可选字段缺省时的兼容默认值`() {
+        val item = AppCatalogJsonParser.parseResponse(identityCatalog()).apps.single()
+
+        assertEquals(setOf(AppPlatform.ANDROID), item.supportedPlatforms)
+        assertEquals(emptyList<String>(), item.screenshotUrls)
+        assertEquals(emptyList<String>(), item.searchKeywords)
+        assertEquals(emptyList<String>(), item.allowedChannels)
+        assertEquals(emptyList<String>(), item.blockedChannels)
+        assertNull(item.sourcePolicy)
+        assertEquals(CatalogListingState.ACTIVE, item.listingState)
+    }
+
+    private fun catalogWithField(name: String, value: Any): String {
+        val item = JSONObject(identityCatalog()).getJSONArray("apps").getJSONObject(0)
+        item.put(name, value)
+        return JSONObject().put("apps", JSONArray().put(item)).toString()
+    }
+
     private fun identityCatalog(
         appId: String = TEST_APP_ID,
         packageName: String = TEST_PACKAGE_NAME,

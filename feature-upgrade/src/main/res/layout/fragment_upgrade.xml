@@ -29,7 +29,8 @@
 
             <include
                 android:id="@+id/failurePanel"
-                layout="@layout/view_task_center_failure_panel" />
+                layout="@layout/view_task_center_failure_panel"
+                android:visibility="gone" />
 
         <include
             android:id="@+id/extensionSlot"
@@ -37,15 +38,18 @@
 
         <include
             android:id="@+id/weakNetBanner"
-            layout="@layout/view_weak_network_banner" />
+            layout="@layout/view_weak_network_banner"
+            android:visibility="gone" />
 
         <include
             android:id="@+id/permissionBanner"
-            layout="@layout/view_permission_guide" />
+            layout="@layout/view_permission_guide"
+            android:visibility="gone" />
 
         <include
             android:id="@+id/emptyPanel"
-            layout="@layout/view_task_center_empty_panel" />
+            layout="@layout/view_task_center_empty_panel"
+            android:visibility="gone" />
 
             <include
                 android:id="@+id/upgradeTaskBlock"

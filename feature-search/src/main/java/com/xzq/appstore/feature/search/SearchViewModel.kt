@@ -49,6 +49,7 @@ class SearchViewModel(
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : BaseViewModel<SearchUiState>(SearchUiState(
     keyword = savedStateHandle.get<String>(KEYWORD).orEmpty(),
+    committedQuery = savedStateHandle.get<String>(COMMITTED_QUERY).orEmpty(),
     selectedCategory = savedStateHandle[SELECTED_CATEGORY],
 )) {
     /** 搜索页状态订阅任务。 */
@@ -150,6 +151,9 @@ class SearchViewModel(
         if (showLoading) _uiState.update { it.copy(screenState = SearchScreenState.Loading) }
         refreshJob = viewModelScope.launch {
             delay(debounceMs)
+            // 只有真正开始执行的查询才覆盖 committedQuery；防抖期间保留上一次已执行查询。
+            savedStateHandle[COMMITTED_QUERY] = query.keyword
+            _uiState.update { it.copy(committedQuery = query.keyword) }
             try {
                 val (catalog, apps, prompt) = withContext(ioDispatcher) {
                     val catalog = if (catalogSnapshot.isEmpty()) appManager.getCatalogApps(CatalogQuery(section = section)) else catalogSnapshot
@@ -181,6 +185,7 @@ class SearchViewModel(
 
     private companion object {
         const val KEYWORD = "search.keyword"
+        const val COMMITTED_QUERY = "search.committed_query"
         const val SELECTED_CATEGORY = "search.category"
         /** 搜索输入防抖窗口（毫秒）。 */
         const val SEARCH_DEBOUNCE_MS = 300L

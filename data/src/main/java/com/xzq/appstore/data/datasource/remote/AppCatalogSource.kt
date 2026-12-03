@@ -6,6 +6,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /** 目录数据的实际来源，供上层判断结果是否可信、能否长期缓存。 */
 enum class AppCatalogOrigin {
@@ -176,8 +179,24 @@ class ResilientAppCatalogSource(
         try {
             withContext(Dispatchers.IO) {
                 if (cacheFile == null || cacheMetadataFile == null) return@withContext
-                cacheFile.parentFile?.mkdirs()
-                cacheFile.writeText(body, Charsets.UTF_8)
+                val directory = requireNotNull(cacheFile.absoluteFile.parentFile) { "catalog cache directory is missing" }
+                directory.mkdirs()
+                val temporaryFile = Files.createTempFile(directory.toPath(), cacheFile.name, ".tmp")
+                try {
+                    temporaryFile.toFile().writeText(body, Charsets.UTF_8)
+                    try {
+                        Files.move(
+                            temporaryFile,
+                            cacheFile.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING,
+                        )
+                    } catch (_: AtomicMoveNotSupportedException) {
+                        Files.move(temporaryFile, cacheFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    }
+                } finally {
+                    Files.deleteIfExists(temporaryFile)
+                }
                 AppCatalogCacheMetadataStore.write(cacheMetadataFile, metadata)
             }
         } catch (canceled: CancellationException) {

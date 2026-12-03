@@ -33,6 +33,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,8 +47,9 @@ class DownloadManagerViewModelTest {
 
     @Test
     fun `load 有任务时会进入内容态`() = runTest {
+        val appManager = FakeAppManager()
         val viewModel = DownloadManagerViewModel(
-            appManager = FakeAppManager(),
+            appManager = appManager,
             stateCenter = DefaultStateCenter(),
             downloadManager = RecordingDownloadManager(),
             installManager = RecordingInstallManager(),
@@ -61,6 +63,33 @@ class DownloadManagerViewModelTest {
 
         assertEquals(DownloadManagerScreenState.Content, viewModel.uiState.value.screenState)
         assertEquals(2, viewModel.uiState.value.visibleTaskCount)
+        assertEquals(TaskCenterStats(activeCount = 1), viewModel.uiState.value.downloadStats)
+        assertEquals(TaskCenterStats(completedCount = 1), viewModel.uiState.value.installStats)
+        assertEquals(TaskCenterStats(activeCount = 1, completedCount = 1), viewModel.uiState.value.combinedStats)
+        assertTrue(appManager.downloadTaskQueryCount >= 1)
+        assertTrue(appManager.installTaskQueryCount >= 1)
+        assertEquals(0, appManager.downloadStatsQueryCount)
+        assertEquals(0, appManager.installStatsQueryCount)
+    }
+
+    @Test
+    fun `偏好开关使用原子变换重载`() = runTest {
+        val downloadManager = RecordingDownloadManager()
+        val viewModel = DownloadManagerViewModel(
+            appManager = FakeAppManager(), stateCenter = DefaultStateCenter(), downloadManager = downloadManager,
+            installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(),
+            policyCenter = FakePolicyCenter(), ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.onToggleAutoResume()
+        advanceUntilIdle()
+        viewModel.onToggleAutoRetry()
+        advanceUntilIdle()
+
+        assertEquals(2, downloadManager.transformUpdateCount)
+        assertEquals(0, downloadManager.replaceUpdateCount)
+        assertTrue(downloadManager.preferences.autoResumeOnLaunch)
+        assertFalse(downloadManager.preferences.autoRetryEnabled)
     }
 
     @Test
@@ -210,6 +239,15 @@ class DownloadManagerViewModelTest {
         var downloadTaskQueryCount: Int = 0
             private set
 
+        var installTaskQueryCount: Int = 0
+            private set
+
+        var downloadStatsQueryCount: Int = 0
+            private set
+
+        var installStatsQueryCount: Int = 0
+            private set
+
         override suspend fun getHomeApps(): List<AppViewData> = emptyList()
 
         override suspend fun getAppDetail(appId: String): AppDetail = TEST_APP_DETAIL
@@ -230,13 +268,22 @@ class DownloadManagerViewModelTest {
 
         override suspend fun getUpgradeManageApps(): List<AppViewData> = emptyList()
 
-        override suspend fun getInstallTasks(): List<InstallTaskViewData> = listOf(TEST_OPEN_INSTALL_TASK)
+        override suspend fun getInstallTasks(): List<InstallTaskViewData> {
+            installTaskQueryCount += 1
+            return listOf(TEST_OPEN_INSTALL_TASK)
+        }
 
         override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = emptyList()
 
-        override suspend fun getDownloadTaskStats(): TaskCenterStats = TaskCenterStats(activeCount = 1)
+        override suspend fun getDownloadTaskStats(): TaskCenterStats {
+            downloadStatsQueryCount += 1
+            return TaskCenterStats(activeCount = 1)
+        }
 
-        override suspend fun getInstallTaskStats(): TaskCenterStats = TaskCenterStats(completedCount = 1)
+        override suspend fun getInstallTaskStats(): TaskCenterStats {
+            installStatsQueryCount += 1
+            return TaskCenterStats(completedCount = 1)
+        }
 
         override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats()
 
@@ -255,6 +302,9 @@ class DownloadManagerViewModelTest {
     private class RecordingDownloadManager : DownloadManager {
         /** 累计记录所有恢复下载请求，便于断言精确调用次数。 */
         val resumedAppIds = mutableListOf<String>()
+        var preferences = DownloadPreferences()
+        var transformUpdateCount = 0
+        var replaceUpdateCount = 0
 
         override suspend fun startDownload(appId: String) = Unit
 
@@ -272,9 +322,17 @@ class DownloadManagerViewModelTest {
 
         override suspend fun retryFailedTasks(): Int = 0
 
-        override suspend fun getPreferences(): DownloadPreferences = DownloadPreferences()
+        override suspend fun getPreferences(): DownloadPreferences = preferences
 
-        override suspend fun updatePreferences(preferences: DownloadPreferences) = Unit
+        override suspend fun updatePreferences(preferences: DownloadPreferences) {
+            replaceUpdateCount += 1
+            this.preferences = preferences
+        }
+
+        override suspend fun updatePreferences(update: (DownloadPreferences) -> DownloadPreferences) {
+            transformUpdateCount += 1
+            preferences = update(preferences)
+        }
     }
 
     private class RecordingInstallManager : InstallManager {

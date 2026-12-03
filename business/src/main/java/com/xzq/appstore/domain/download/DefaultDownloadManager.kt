@@ -72,6 +72,9 @@ class DefaultDownloadManager(
     /** 保护活动下载任务注册表的并发访问。 */
     private val executionMutex = Mutex()
 
+    /** 串行化下载偏好的读取、变换与落盘，避免并发开关互相覆盖。 */
+    private val preferencesMutex = Mutex()
+
     /** 当前仍在执行中的下载任务。 */
     private val activeExecutions = mutableMapOf<String, ActiveDownloadExecution>()
     /** 同一应用的用户命令串行执行，防止准备与暂停/删除互相覆盖。 */
@@ -411,11 +414,22 @@ class DefaultDownloadManager(
     }
 
     /** 读取下载偏好配置。 */
-    override suspend fun getPreferences(): DownloadPreferences = repository.getDownloadPreferences()
+    override suspend fun getPreferences(): DownloadPreferences = preferencesMutex.withLock {
+        repository.getDownloadPreferences()
+    }
 
     /** 持久化新的下载偏好配置。 */
     override suspend fun updatePreferences(preferences: DownloadPreferences) {
-        repository.saveDownloadPreferences(preferences)
+        preferencesMutex.withLock {
+            repository.saveDownloadPreferences(preferences)
+        }
+    }
+
+    /** 在锁内基于最新偏好执行变换并落盘，保证快速连续切换不会丢失更新。 */
+    override suspend fun updatePreferences(update: (DownloadPreferences) -> DownloadPreferences) {
+        preferencesMutex.withLock {
+            repository.saveDownloadPreferences(update(repository.getDownloadPreferences()))
+        }
     }
 
     /** 在后台协程中真正执行一次下载流程，编排准备、请求构建和事件消费三个阶段。 */

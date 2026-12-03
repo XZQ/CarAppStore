@@ -40,6 +40,9 @@ class DetailFragment : BaseFragment() {
         )
     }
 
+    /** 服务是否已完成初始化，避免 onResume 提前触发详情加载。 */
+    private var servicesReady = false
+
     /** 创建详情页视图。 */
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentDetailBinding.inflate(inflater, container, false)
@@ -56,10 +59,16 @@ class DetailFragment : BaseFragment() {
         binding.btnPrimaryAction.setOnClickListener { viewModel.onPrimaryClick() }
         binding.btnGoMyApps.setOnClickListener { navigator.openMyApps() }
         binding.btnBackHome.setOnClickListener { navigator.openHome() }
+        servicesReady = true
         binding.includeDetailAppInfo.policyIntercept.btnInterceptAction.setOnClickListener {
             appServices.eventTracker.track("policy_intercept_open_settings")
             navigator.openAppSettings()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (servicesReady) viewModel.refresh()
     }
 
     /** 最近一次已绑定的详情引用，静态内容只在详情或页面状态变化时刷新。 */
@@ -189,6 +198,7 @@ class DetailFragment : BaseFragment() {
         // 否则名称/图标/截图等静态内容不会绑进新容器。
         boundDetail = null
         boundScreenState = null
+        servicesReady = false
         _binding = null
     }
 

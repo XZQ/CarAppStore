@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 MIN_JAVA_MAJOR = 21
+MAX_JAVA_MAJOR = 24
 BASELINE_JAVA_MAJOR = 21
 REQUIRED_COMPILE_SDK = 36
 
@@ -128,13 +129,33 @@ def check_environment(root: Path, env: dict | None = None, java_probe=None) -> R
     java_probe = java_probe or default_java_probe
     report = Report()
 
-    missing_wrapper = [name for name in WRAPPER_FILES if not (root / name).is_file()]
+    invalid_wrapper = [
+        name for name in WRAPPER_FILES
+        if not (root / name).is_file() or (root / name).stat().st_size == 0
+    ]
     report.checks.append(Check(
         "Gradle wrapper",
-        FAIL if missing_wrapper else OK,
-        "缺少 " + ", ".join(missing_wrapper) if missing_wrapper else "gradlew / gradlew.bat / wrapper jar 完整",
-        "从仓库重新拉取 Gradle wrapper，不要手写 gradlew 脚本" if missing_wrapper else "",
+        FAIL if invalid_wrapper else OK,
+        "缺失或为空：" + ", ".join(invalid_wrapper) if invalid_wrapper else "gradlew / gradlew.bat / wrapper jar 完整",
+        "从仓库重新拉取 Gradle wrapper，不要手写 gradlew 脚本" if invalid_wrapper else "",
     ))
+
+    wrapper_properties = root / "gradle/wrapper/gradle-wrapper.properties"
+    distribution_sha = ""
+    if wrapper_properties.is_file():
+        for line in wrapper_properties.read_text(encoding="utf-8", errors="replace").splitlines():
+            key, separator, value = line.partition("=")
+            if separator and key.strip() == "distributionSha256Sum":
+                distribution_sha = value.strip()
+                break
+    if re.fullmatch(r"[0-9a-fA-F]{64}", distribution_sha):
+        report.checks.append(Check("Gradle distribution checksum", OK, "已配置 SHA-256 校验"))
+    else:
+        report.checks.append(Check(
+            "Gradle distribution checksum", FAIL,
+            "gradle-wrapper.properties 缺少有效的 distributionSha256Sum",
+            "从 Gradle 官方 release-checksums 获取当前发行版 SHA-256 并写入 wrapper 配置",
+        ))
 
     java_path, version_output = java_probe(env)
     if java_path is None:
@@ -154,12 +175,17 @@ def check_environment(root: Path, env: dict | None = None, java_probe=None) -> R
                 "java 版本", FAIL, f"检测到 Java {major}，AGP 8.13.2 至少需要 Java {MIN_JAVA_MAJOR}",
                 "安装 JDK 21 并让 JAVA_HOME / PATH 指向它",
             ))
+        elif major > MAX_JAVA_MAJOR:
+            report.checks.append(Check(
+                "java 版本", FAIL, f"检测到 Java {major}，Gradle 8.14 最高支持 Java {MAX_JAVA_MAJOR}",
+                f"将 JAVA_HOME / PATH 指向 JDK {BASELINE_JAVA_MAJOR}（或 {MIN_JAVA_MAJOR}-{MAX_JAVA_MAJOR} 内其他受支持版本）",
+            ))
         else:
             report.checks.append(Check("java 版本", OK, f"Java {major}（{java_path}）"))
             if major != BASELINE_JAVA_MAJOR:
                 report.checks.append(Check(
                     "JDK 基线", WARN, f"工程以 JDK {BASELINE_JAVA_MAJOR} 为验证基线，当前为 Java {major}",
-                    "Gradle 8.14 最高支持 Java 24；若构建异常，改用 JDK 21 (JBR/Temurin) 复现",
+                    f"Gradle 8.14 支持 Java {MIN_JAVA_MAJOR}-{MAX_JAVA_MAJOR}；若构建异常，改用 JDK {BASELINE_JAVA_MAJOR} (JBR/Temurin) 复现",
                 ))
 
     java_home = env.get("JAVA_HOME", "").strip()
@@ -228,7 +254,7 @@ def check_environment(root: Path, env: dict | None = None, java_probe=None) -> R
 
 def render(report: Report) -> str:
     lines = [
-        f"CarAppStore 构建环境自检 · JDK >= {MIN_JAVA_MAJOR} / Android SDK Platform {REQUIRED_COMPILE_SDK}",
+        f"CarAppStore 构建环境自检 · JDK {MIN_JAVA_MAJOR}-{MAX_JAVA_MAJOR}（基线 {BASELINE_JAVA_MAJOR}）/ Android SDK Platform {REQUIRED_COMPILE_SDK}",
         "",
     ]
     for item in report.checks:

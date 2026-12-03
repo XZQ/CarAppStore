@@ -6,7 +6,7 @@ Repository 是当前工程的数据聚合入口：
 
 - 接口名是 `AppRepository`
 - 生产实现是 `RealAppRepository`，代理到 3 个 DataSource（remote / local / system）
-- `FakeAppRepository` 仅用于测试环境，提供可控延迟
+- 测试通过实现 `AppRepository` 接口的 fake 提供可控行为，仓库不再保留独立的 `FakeAppRepository`
 
 **统一数据入口已经成立，生产入口为 `RealAppRepository`；远端目录已有 HTTP/条件请求缓存/本地缓存/raw 资源回退链路，默认配置仍使用示例地址，待替换为真实 API。**
 
@@ -134,13 +134,12 @@ sequenceDiagram
 - 用统一接口向业务层提供应用、任务、偏好、策略、升级信息
 - 无额外延迟，直接代理到各 DataSource
 
-### 6.3 `FakeAppRepository`（测试专用）
+### 6.3 测试替身（接口级 fake）
 
 负责：
 
-- 与 RealAppRepository 相同的接口
-- 通过模拟延迟提供可控的测试行为
-- 不再被 AppContainer 使用
+- 由测试自行实现 `AppRepository` 接口，提供可控延迟与失败场景
+- 不进入生产依赖装配；仓库不再保留独立的 `FakeAppRepository`
 
 ### 6.4 `AppSystemDataSource`（已真实化）
 

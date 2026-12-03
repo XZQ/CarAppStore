@@ -18,7 +18,10 @@ class BuildEnvCheckTest(unittest.TestCase):
         for name in envcheck.WRAPPER_FILES:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("")
+            if name.endswith("gradle-wrapper.properties"):
+                path.write_text("distributionSha256Sum=" + "a" * 64 + "\n", encoding="utf-8")
+            else:
+                path.write_text("wrapper-placeholder\n", encoding="utf-8")
         self.sdk = self.root / "sdk"
         (self.sdk / "platforms" / f"android-{envcheck.REQUIRED_COMPILE_SDK}").mkdir(parents=True)
         (self.sdk / "build-tools" / "36.0.0").mkdir(parents=True)
@@ -73,11 +76,17 @@ class BuildEnvCheckTest(unittest.TestCase):
         self.assertTrue(report.failed)
         self.assertEqual(self.statuses(report, "java 版本"), [envcheck.FAIL])
 
-    def test_newer_jdk_warns_but_passes(self):
-        probe = lambda env: (str(self.jdk / "bin" / "java"), 'openjdk version "25.0.1" 2026-01-20')
+    def test_java_24_warns_but_passes(self):
+        probe = lambda env: (str(self.jdk / "bin" / "java"), 'openjdk version "24.0.1" 2026-01-20')
         report = self.check(probe=probe)
         self.assertFalse(report.failed)
         self.assertEqual(self.statuses(report, "JDK 基线"), [envcheck.WARN])
+
+    def test_java_25_is_rejected(self):
+        probe = lambda env: (str(self.jdk / "bin" / "java"), 'openjdk version "25.0.1" 2026-01-20')
+        report = self.check(probe=probe)
+        self.assertTrue(report.failed)
+        self.assertEqual(self.statuses(report, "java 版本"), [envcheck.FAIL])
 
     def test_missing_sdk_root_is_a_failure(self):
         report = self.check(env={"JAVA_HOME": str(self.jdk)})
@@ -129,6 +138,20 @@ class BuildEnvCheckTest(unittest.TestCase):
         report = self.check()
         self.assertTrue(report.failed)
         self.assertEqual(self.statuses(report, "Gradle wrapper"), [envcheck.FAIL])
+
+    def test_empty_wrapper_jar_is_a_failure(self):
+        (self.root / "gradle/wrapper/gradle-wrapper.jar").write_bytes(b"")
+        report = self.check()
+        self.assertTrue(report.failed)
+        self.assertEqual(self.statuses(report, "Gradle wrapper"), [envcheck.FAIL])
+
+    def test_missing_distribution_checksum_is_a_failure(self):
+        (self.root / "gradle/wrapper/gradle-wrapper.properties").write_text(
+            "distributionUrl=https://example.invalid/gradle.zip\n", encoding="utf-8"
+        )
+        report = self.check()
+        self.assertTrue(report.failed)
+        self.assertEqual(self.statuses(report, "Gradle distribution checksum"), [envcheck.FAIL])
 
     def test_json_report_shape_and_exit_code(self):
         report = envcheck.Report([

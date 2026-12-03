@@ -8,6 +8,8 @@ import com.xzq.appstore.data.model.AppViewData
 data class SearchUiState(
     /** 当前搜索关键词。 */
     val keyword: String = "",
+    /** 最近一次实际提交查询的关键词，用于区分输入中的文本与已执行查询。 */
+    val committedQuery: String = "",
     /** 页面当前展示的搜索结果。 */
     val apps: List<AppViewData> = emptyList(),
     /** 输入关键词时展示的联想候选（独立于结果列表）。 */

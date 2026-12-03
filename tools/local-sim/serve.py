@@ -52,14 +52,15 @@ class RangeHandler(http.server.SimpleHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--asset-dir", default="local-apks", help="Ignored directory holding catalog.json and APK files")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind address; use 0.0.0.0 only for trusted physical-device testing")
     parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
     asset_dir = os.path.abspath(args.asset_dir)
     os.makedirs(asset_dir, exist_ok=True)
     handler = lambda *handler_args, **handler_kwargs: RangeHandler(*handler_args, directory=asset_dir, **handler_kwargs)
     socketserver.ThreadingTCPServer.daemon_threads = True
-    with socketserver.ThreadingTCPServer(("0.0.0.0", args.port), handler) as server:
-        print(f"Serving {asset_dir} on http://0.0.0.0:{args.port}")
+    with socketserver.ThreadingTCPServer((args.host, args.port), handler) as server:
+        print(f"Serving {asset_dir} on http://{args.host}:{args.port}")
         print(f"Emulator access: http://10.0.2.2:{args.port}")
         server.serve_forever()
 
