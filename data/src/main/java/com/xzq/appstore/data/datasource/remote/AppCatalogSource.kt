@@ -129,11 +129,11 @@ class ResilientAppCatalogSource(
         return try {
             var response = httpClient.fetch(request.copy(eTag = cached?.metadata?.eTag, lastModified = cached?.metadata?.lastModified))
             if (response.notModified && cached != null) {
-                val metadata = cached.metadata.copy(
+                // 正文没有变化：只刷新校验元数据，不把同一份正文再写一遍。
+                persistCacheMetadata(cached.metadata.copy(
                     eTag = response.eTag ?: cached.metadata.eTag,
                     lastModified = response.lastModified ?: cached.metadata.lastModified,
-                )
-                persistCache(cached.body, metadata)
+                ))
                 return cached.catalog
             }
             if (response.notModified) response = httpClient.fetch(request)
@@ -203,6 +203,20 @@ class ResilientAppCatalogSource(
             throw canceled
         } catch (failure: Exception) {
             logger.d(TAG, "persist catalog cache failed: ${failure.message}")
+        }
+    }
+
+    /** 校验元数据单独更新（例如 304 带回新的 ETag）；写入失败只记日志，不影响本次返回的缓存目录。 */
+    private suspend fun persistCacheMetadata(metadata: AppCatalogCacheMetadata) {
+        try {
+            withContext(Dispatchers.IO) {
+                cacheMetadataFile ?: return@withContext
+                AppCatalogCacheMetadataStore.write(cacheMetadataFile, metadata)
+            }
+        } catch (canceled: CancellationException) {
+            throw canceled
+        } catch (failure: Exception) {
+            logger.d(TAG, "persist catalog cache metadata failed: ${failure.message}")
         }
     }
 

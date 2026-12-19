@@ -113,7 +113,7 @@ class AppCatalogSourceTest {
         val cacheMetadataFile = File(workDir, "catalog.meta.json").apply {
             AppCatalogCacheMetadataStore.write(this, metadataFor(TEST_CACHE_RESPONSE, mapOf("X-Client-Channel" to "carappstore-test")))
         }
-        val httpClient = RecordingHttpClient(AppCatalogHttpResponse(statusCode = 304, notModified = true))
+        val httpClient = RecordingHttpClient(AppCatalogHttpResponse(statusCode = 304, notModified = true, eTag = "etag-v2"))
         val source = ResilientAppCatalogSource(
             loader = FakeCatalogLoader(parsedCatalogByText = mapOf(TEST_CACHE_RESPONSE to listOf(CACHE_ITEM))),
             endpointUrl = "https://example.com/catalog.json",
@@ -125,12 +125,18 @@ class AppCatalogSourceTest {
             logger = QuietLogger(),
         )
 
+        val bodyLastModified = cacheFile.lastModified()
         val result = source.load()
 
         assertEquals(listOf(CACHE_ITEM), result)
         assertEquals("etag-v1", httpClient.lastRequest?.eTag)
         assertEquals("Fri, 11 Apr 2026 09:00:00 GMT", httpClient.lastRequest?.lastModified)
         assertEquals("carappstore-test", httpClient.lastRequest?.headers?.get("X-Client-Channel"))
+        // 304 带回的新校验值只写进元数据；正文原样保留（修改时间不变），也不留下临时文件。
+        assertEquals("etag-v2", AppCatalogCacheMetadataStore.read(cacheMetadataFile)?.eTag)
+        assertEquals(TEST_CACHE_RESPONSE, cacheFile.readText(Charsets.UTF_8))
+        assertEquals("304 不得重写正文", bodyLastModified, cacheFile.lastModified())
+        assertEquals(listOf("catalog.json", "catalog.meta.json"), workDir.list()!!.sorted())
     }
 
     private class FakeCatalogLoader(

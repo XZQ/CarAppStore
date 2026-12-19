@@ -2,6 +2,9 @@ package com.xzq.appstore.data.datasource.remote
 
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * AppCatalogCacheMetadata 描述目录缓存关联的 HTTP 校验信息。
@@ -39,7 +42,12 @@ object AppCatalogCacheMetadataStore {
         )
     }
 
-    /** 把目录缓存元数据写入本地文件。 */
+    /**
+     * 把目录缓存元数据原子写入本地文件。
+     *
+     * 与正文缓存的写法对齐：先写临时文件再同目录替换，中断写入最多留下可清理的临时文件，
+     * 不会留下半截元数据让下一次启动把仍然有效的缓存正文判为失效。
+     */
     fun write(file: File, metadata: AppCatalogCacheMetadata) {
         file.parentFile?.mkdirs()
         val json = JSONObject().apply {
@@ -48,8 +56,20 @@ object AppCatalogCacheMetadataStore {
             put(KEY_REQUEST_FINGERPRINT, metadata.requestFingerprint)
             put(KEY_BODY_SHA256, metadata.bodySha256)
         }
-        file.writeText(json.toString(), Charsets.UTF_8)
+        val temporaryFile = File(file.parentFile, file.name + TEMP_FILE_SUFFIX)
+        try {
+            temporaryFile.writeText(json.toString(), Charsets.UTF_8)
+            try {
+                Files.move(temporaryFile.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(temporaryFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            Files.deleteIfExists(temporaryFile.toPath())
+        }
     }
+
+    private const val TEMP_FILE_SUFFIX = ".tmp"
 
     private const val KEY_ETAG = "etag"
     private const val KEY_LAST_MODIFIED = "lastModified"
