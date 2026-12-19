@@ -52,7 +52,7 @@ class DownloadTaskAdapter(
             binding.progressTask.progress = item.progress
             // 进度条只在下载进行中展示，避免完成态仍显示进度组件。
             binding.progressTask.visibility = if (item.progress > 0 && item.progress < 100) View.VISIBLE else View.GONE
-            binding.tvTaskProgress.visibility = if (item.progress > 0 || item.overallStatus.name == "ACTIVE") View.VISIBLE else View.GONE
+            binding.tvTaskProgress.visibility = if (item.progress > 0 || item.overallStatus == TaskOverallStatus.ACTIVE) View.VISIBLE else View.GONE
             binding.tvTaskReason.visibility = if (item.reasonText.isNullOrBlank()) View.GONE else View.VISIBLE
             binding.tvTaskReason.text = item.reasonText
 

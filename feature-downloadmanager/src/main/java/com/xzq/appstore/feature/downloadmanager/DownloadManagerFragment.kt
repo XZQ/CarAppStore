@@ -249,7 +249,7 @@ class DownloadManagerFragment : BaseTaskCenterFragment() {
         }
     }
 
-    /** 释放下载中心页面相关引用。 */
+    /** 弹出确认框，用户确认后清理已完成任务的安装包缓存。 */
     private fun confirmCacheCleanup() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(FeatureR.string.download_cache_clear)
