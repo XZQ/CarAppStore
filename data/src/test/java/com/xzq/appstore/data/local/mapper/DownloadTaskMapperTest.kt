@@ -1,8 +1,6 @@
 package com.xzq.appstore.data.local.mapper
 
-import com.xzq.appstore.data.local.entity.DownloadSegmentEntity
 import com.xzq.appstore.data.local.entity.DownloadTaskEntity
-import com.xzq.appstore.data.model.DownloadSegmentRecord
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.domain.state.DownloadStatus
 import org.junit.Assert.assertEquals
@@ -138,75 +136,5 @@ class DownloadTaskMapperTest {
         val restored = DownloadTaskMapper.fromEntity(DownloadTaskMapper.toEntity(original))
 
         assertEquals(original, restored)
-    }
-
-    // ── 辅助：构造分片记录 ──
-
-    private fun buildSegmentRecord() = DownloadSegmentRecord(
-        segmentId = "seg-001",
-        taskId = "task-001",
-        index = 2,
-        startByte = 1024L,
-        endByte = 2047L,
-        downloadedBytes = 512L,
-        status = "RUNNING",
-        tmpFilePath = "/data/tmp/seg-001.tmp",
-        retryCount = 1,
-        createdAt = 1000L,
-        updatedAt = 2000L,
-    )
-
-    private fun buildSegmentEntity() = DownloadSegmentEntity(
-        segmentId = "seg-001",
-        taskId = "task-001",
-        index = 2,
-        startByte = 1024L,
-        endByte = 2047L,
-        downloadedBytes = 512L,
-        status = "RUNNING",
-        tmpFilePath = "/data/tmp/seg-001.tmp",
-        retryCount = 1,
-        createdAt = 1000L,
-        updatedAt = 2000L,
-    )
-
-    // ── 5. toSegmentEntity 正确映射所有字段 ──
-
-    @Test
-    fun `toSegmentEntity 正确映射所有字段`() {
-        val record = buildSegmentRecord()
-        val entity = DownloadTaskMapper.toSegmentEntity(record)
-
-        assertEquals(record.segmentId, entity.segmentId)
-        assertEquals(record.taskId, entity.taskId)
-        assertEquals(record.index, entity.index)
-        assertEquals(record.startByte, entity.startByte)
-        assertEquals(record.endByte, entity.endByte)
-        assertEquals(record.downloadedBytes, entity.downloadedBytes)
-        assertEquals(record.status, entity.status)
-        assertEquals(record.tmpFilePath, entity.tmpFilePath)
-        assertEquals(record.retryCount, entity.retryCount)
-        assertEquals(record.createdAt, entity.createdAt)
-        assertEquals(record.updatedAt, entity.updatedAt)
-    }
-
-    // ── 6. fromSegmentEntity 正确映射所有字段 ──
-
-    @Test
-    fun `fromSegmentEntity 正确映射所有字段`() {
-        val entity = buildSegmentEntity()
-        val record = DownloadTaskMapper.fromSegmentEntity(entity)
-
-        assertEquals(entity.segmentId, record.segmentId)
-        assertEquals(entity.taskId, record.taskId)
-        assertEquals(entity.index, record.index)
-        assertEquals(entity.startByte, record.startByte)
-        assertEquals(entity.endByte, record.endByte)
-        assertEquals(entity.downloadedBytes, record.downloadedBytes)
-        assertEquals(entity.status, record.status)
-        assertEquals(entity.tmpFilePath, record.tmpFilePath)
-        assertEquals(entity.retryCount, record.retryCount)
-        assertEquals(entity.createdAt, record.createdAt)
-        assertEquals(entity.updatedAt, record.updatedAt)
     }
 }

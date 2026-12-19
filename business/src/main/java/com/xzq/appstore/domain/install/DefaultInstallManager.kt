@@ -225,7 +225,6 @@ class DefaultInstallManager(
                 downloadedBytes = 0L, speedBytesPerSec = 0L, failureCode = code.name, failureMessage = reason,
                 eTag = null, lastModified = null, updatedAt = System.currentTimeMillis()))
         }
-        repository.saveDownloadSegments(appId, emptyList())
         repository.clearDownloadedApk(appId)
     }
 
@@ -265,7 +264,6 @@ class DefaultInstallManager(
         } else {
             // 本地 APK 已经失效时，直接把下载态和安装态都复位，避免误导用户。
             repository.clearDownloadedApk(appId)
-            repository.saveDownloadSegments(appId, emptyList())
             repository.removeDownloadTask(appId)
             stateCenter.updateInstall(appId, idleInstallStatus, errorMessage = null, errorCode = null)
             stateCenter.updateDownload(appId, DownloadStatus.IDLE, progress = 0, localApkPath = null, errorMessage = null, errorCode = null)

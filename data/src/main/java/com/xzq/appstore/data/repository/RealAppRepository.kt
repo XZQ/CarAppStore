@@ -7,7 +7,6 @@ import com.xzq.appstore.data.datasource.system.AppSystemDataSource
 import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppInfo
 import com.xzq.appstore.data.model.DownloadPreferences
-import com.xzq.appstore.data.model.DownloadSegmentRecord
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.InstalledAppsSnapshot
@@ -129,17 +128,6 @@ class RealAppRepository(
     override suspend fun removeDownloadTask(appId: String) {
         local.removeDownloadTask(appId)
     }
-
-    /** 清理所有已完成的下载任务。 */
-    override suspend fun clearCompletedDownloadTasks(): Int = local.clearCompletedDownloadTasks()
-
-    /** 保存指定应用的下载分片记录。 */
-    override suspend fun saveDownloadSegments(appId: String, segments: List<DownloadSegmentRecord>) {
-        local.saveDownloadSegments(appId, segments)
-    }
-
-    /** 获取指定应用的下载分片记录。 */
-    override suspend fun getDownloadSegments(appId: String): List<DownloadSegmentRecord> = local.getDownloadSegments(appId)
 
     /** 获取指定应用默认的下载目标文件。 */
     override suspend fun getOrCreateDownloadFile(appId: String): File = local.getOrCreateDownloadFile(appId)

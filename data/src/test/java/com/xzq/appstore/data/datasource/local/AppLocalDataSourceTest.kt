@@ -51,19 +51,17 @@ class AppLocalDataSourceTest {
     }
 
     @Test
-    fun `清理已完成任务时以 facade 中的真实记录为准`() {
+    fun `重新打开后任务读取以 facade 中的真实记录为准`() {
         val storeFile = File(context.filesDir, "structured_local_store.json")
         val persisted = AppLocalDataSource(context, JsonBackedLocalStoreFacade(storeFile))
         persisted.saveDownloadTask(task("app.done", DownloadStatus.COMPLETED))
-        persisted.saveDownloadTask(task("app.canceled", DownloadStatus.CANCELED))
         persisted.saveDownloadTask(task("app.running", DownloadStatus.RUNNING))
+        // 模拟 legacy 兼容文件缺失：任务事实只留在 facade 里。
+        File(context.filesDir, "local_store.json").delete()
 
-        // 重新打开后内存镜像为空，只有 facade 里还留着任务记录。
         val reopened = AppLocalDataSource(context, JsonBackedLocalStoreFacade(storeFile))
-        assertEquals(2, reopened.clearCompletedDownloadTasks())
 
-        assertNull(reopened.getDownloadTask("app.done"))
-        assertNull(reopened.getDownloadTask("app.canceled"))
+        assertEquals(setOf("app.done", "app.running"), reopened.getAllDownloadTasks().map { it.appId }.toSet())
         assertEquals(DownloadStatus.RUNNING, reopened.getDownloadTask("app.running")?.status)
     }
 

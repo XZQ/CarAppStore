@@ -311,7 +311,6 @@ class DefaultDownloadManager(
         // 取消语义要求本地产物和分片缓存都失效，避免后续误用旧文件。
         clearCoreCache(record.taskId)
         repository.clearDownloadedApk(appId)
-        repository.saveDownloadSegments(appId, emptyList())
         saveRecord(
             record.copy(
                 status = DownloadStatus.CANCELED,
@@ -351,7 +350,6 @@ class DefaultDownloadManager(
         if (clearFile) {
             repository.clearDownloadedApk(appId)
         }
-        repository.saveDownloadSegments(appId, emptyList())
         repository.removeDownloadTask(appId)
         // 删除任务后统一把下载运行态复位，避免页面继续展示孤立状态。
         stateCenter.updateDownload(appId = appId, status = DownloadStatus.IDLE, progress = 0, localApkPath = null, errorMessage = null, errorCode = null)
@@ -687,7 +685,6 @@ class DefaultDownloadManager(
         }
         // 下载完成后同时收口 APK 路径、清空分片记录，并把任务切换到完成态。
         repository.saveDownloadedApk(appId, event.file.absolutePath)
-        repository.saveDownloadSegments(appId, emptyList())
         val updated = repository.getDownloadTask(appId)?.copy(
             status = DownloadStatus.COMPLETED,
             progress = 100,
@@ -806,7 +803,6 @@ class DefaultDownloadManager(
         runningPersistMarks.remove(appId)
         clearCoreCache(record.taskId)
         repository.clearDownloadedApk(appId)
-        repository.saveDownloadSegments(appId, emptyList())
         saveRecord(
             record.copy(
                 status = DownloadStatus.CANCELED,

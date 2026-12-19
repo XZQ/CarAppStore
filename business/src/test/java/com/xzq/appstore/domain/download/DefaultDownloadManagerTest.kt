@@ -12,7 +12,6 @@ import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppInfo
 import com.xzq.appstore.data.model.AppPlatform
 import com.xzq.appstore.data.model.DownloadPreferences
-import com.xzq.appstore.data.model.DownloadSegmentRecord
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.PolicySettings
@@ -362,24 +361,6 @@ class DefaultDownloadManagerTest {
     fun `cancelDownload 会让底层下载停止并清空本地产物引用`() = runBlocking {
         val harness = TestHarness()
 
-        harness.repository.saveDownloadSegments(
-            TEST_APP_ID,
-            listOf(
-                DownloadSegmentRecord(
-                    segmentId = "segment-1",
-                    taskId = "download-$TEST_APP_ID",
-                    index = 0,
-                    startByte = 0L,
-                    endByte = TEST_TOTAL_BYTES - 1L,
-                    downloadedBytes = TEST_DOWNLOADED_BYTES,
-                    status = "RUNNING",
-                    tmpFilePath = File(harness.workDir, "segment-1.tmp").absolutePath,
-                    retryCount = 0,
-                    createdAt = 1L,
-                    updatedAt = 1L,
-                ),
-            ),
-        )
         harness.repository.saveDownloadedApk(TEST_APP_ID, File(harness.workDir, "stale.apk").absolutePath)
 
         harness.manager.startDownload(TEST_APP_ID)
@@ -397,7 +378,8 @@ class DefaultDownloadManagerTest {
         assertEquals(DownloadStatus.CANCELED, task.status)
         assertEquals(0, task.progress)
         assertEquals(DownloadFailureCode.USER_CANCELED.name, task.failureCode)
-        assertTrue(harness.repository.getDownloadSegments(TEST_APP_ID).isEmpty())
+        // 分片由下载引擎自行落盘，取消后必须清掉引擎侧缓存，避免续传时复用旧分片。
+        assertTrue(harness.downloader.clearedTaskIds.contains("download-$TEST_APP_ID"))
         assertNull(harness.repository.getDownloadedApk(TEST_APP_ID))
     }
 
@@ -765,9 +747,6 @@ class DefaultDownloadManagerTest {
         /** RUNNING 态落盘次数，用于验证进度节流。 */
         val runningPersistCount = AtomicInteger(0)
 
-        /** 下载分片记录表。 */
-        private val downloadSegments = linkedMapOf<String, List<DownloadSegmentRecord>>()
-
         /** 已缓存 APK 路径表。 */
         private val downloadedApkPaths = linkedMapOf<String, String>()
 
@@ -832,18 +811,6 @@ class DefaultDownloadManagerTest {
         override suspend fun removeDownloadTask(appId: String) {
             downloadTasks.remove(appId)
         }
-
-        override suspend fun clearCompletedDownloadTasks(): Int {
-            val removableKeys = downloadTasks.values.filter { it.status == DownloadStatus.COMPLETED }.map { it.appId }
-            removableKeys.forEach { downloadTasks.remove(it) }
-            return removableKeys.size
-        }
-
-        override suspend fun saveDownloadSegments(appId: String, segments: List<DownloadSegmentRecord>) {
-            downloadSegments[appId] = segments
-        }
-
-        override suspend fun getDownloadSegments(appId: String): List<DownloadSegmentRecord> = downloadSegments[appId].orEmpty()
 
         override suspend fun getOrCreateDownloadFile(appId: String): File {
             fileFailure?.let { throw it }

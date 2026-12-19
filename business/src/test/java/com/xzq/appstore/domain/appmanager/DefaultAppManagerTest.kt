@@ -5,7 +5,6 @@ import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppInfo
 import com.xzq.appstore.data.model.AppPlatform
 import com.xzq.appstore.data.model.DownloadPreferences
-import com.xzq.appstore.data.model.DownloadSegmentRecord
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.PolicySettings
@@ -358,12 +357,6 @@ class DefaultAppManagerTest {
         override suspend fun getAllDownloadTasks(): List<DownloadTaskRecord> = emptyList()
 
         override suspend fun removeDownloadTask(appId: String) = Unit
-
-        override suspend fun clearCompletedDownloadTasks(): Int = 0
-
-        override suspend fun saveDownloadSegments(appId: String, segments: List<DownloadSegmentRecord>) = Unit
-
-        override suspend fun getDownloadSegments(appId: String): List<DownloadSegmentRecord> = emptyList()
 
         override suspend fun getOrCreateDownloadFile(appId: String): File {
             return File(workDir, "$appId.apk")

@@ -9,7 +9,6 @@ import com.xzq.appstore.data.local.store.LocalStoreFacade
 import com.xzq.appstore.data.local.store.LocalStoreFallbackPolicy
 import com.xzq.appstore.data.local.store.LocalStoreKeys
 import com.xzq.appstore.data.model.DownloadPreferences
-import com.xzq.appstore.data.model.DownloadSegmentRecord
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.PolicySettings
@@ -52,9 +51,6 @@ class AppLocalDataSource(
 
     /** 下载任务的 legacy 内存镜像。 */
     private val downloadTasks = mutableMapOf<String, DownloadTaskRecord>()
-
-    /** 下载分片的 legacy 内存镜像。 */
-    private val downloadSegments = mutableMapOf<String, List<DownloadSegmentRecord>>()
 
     /** 下载偏好的 legacy 内存镜像。 */
     private var downloadPreferences = DownloadPreferences()
@@ -201,48 +197,8 @@ class AppLocalDataSource(
     /** 删除指定应用的下载任务。 */
     fun removeDownloadTask(appId: String) = legacyStoreLock.withLock {
         downloadTasks.remove(appId)
-        downloadSegments.remove(appId)
         localStoreFacade.removeDownloadTask(appId)
         persistLocked()
-    }
-
-    /** 保存指定应用的下载分片记录。 */
-    fun saveDownloadSegments(appId: String, segments: List<DownloadSegmentRecord>) = legacyStoreLock.withLock {
-        downloadSegments[appId] = segments
-        localStoreFacade.saveDownloadSegments(appId, segments.map { DownloadTaskMapper.toSegmentEntity(it) })
-        persistLocked()
-    }
-
-    /** 获取指定应用的下载分片记录。 */
-    fun getDownloadSegments(appId: String): List<DownloadSegmentRecord> = legacyStoreLock.withLock {
-        val facadeSegments = localStoreFacade.getDownloadSegments(appId).map { DownloadTaskMapper.fromSegmentEntity(it) }
-        val legacySegments = downloadSegments[appId].orEmpty()
-        LocalStoreFallbackPolicy.preferFacadeList(facadeSegments, legacySegments)
-    }
-
-    /**
-     * 清理所有已完成或已取消的下载任务。
-     *
-     * 任务事实以 facade 为准，legacy 内存镜像只是历史兼容视图；只遍历 `downloadTasks`
-     * 会让只写入 facade 的任务永远清不掉（界面上「清理已完成」看起来没有反应）。
-     */
-    fun clearCompletedDownloadTasks(): Int = legacyStoreLock.withLock {
-        val targets = (localStoreFacade.getAllDownloadTasks().map(DownloadTaskMapper::fromEntity) + downloadTasks.values)
-            .distinctBy { it.appId }
-            .filter { it.status == DownloadStatus.COMPLETED || it.status == DownloadStatus.CANCELED }
-        targets.forEach { task ->
-            // 已取消任务的 APK 不能再复用，需要顺带清理本地文件引用。
-            if (task.status == DownloadStatus.CANCELED) {
-                downloadedApkPaths.remove(task.appId)
-                localStoreFacade.removeDownloadArtifactRef(task.appId)
-                getOrCreateDownloadFile(task.appId).takeIf { it.exists() }?.delete()
-            }
-            downloadTasks.remove(task.appId)
-            downloadSegments.remove(task.appId)
-            localStoreFacade.removeDownloadTask(task.appId)
-        }
-        if (targets.isNotEmpty()) persistLocked()
-        targets.size
     }
 
     /** 删除本应用的新格式 APK 与路径引用。旧文件可能被多个 appId 共享，保留它以免误删。 */
@@ -330,36 +286,6 @@ class AppLocalDataSource(
         return result
     }
 
-    /** 从 JSON 对象解析下载分片，返回 appId -> 分片列表映射。 */
-    private fun parseDownloadSegments(obj: JSONObject?): Map<String, List<DownloadSegmentRecord>> {
-        if (obj == null) {
-            return emptyMap()
-        }
-        val result = mutableMapOf<String, List<DownloadSegmentRecord>>()
-        obj.keys().forEach { appId ->
-            val arr = obj.optJSONArray(appId) ?: JSONArray()
-            val list = mutableListOf<DownloadSegmentRecord>()
-            repeat(arr.length()) { index ->
-                val item = arr.getJSONObject(index)
-                list += DownloadSegmentRecord(
-                    segmentId = item.optString("segmentId"),
-                    taskId = item.optString("taskId"),
-                    index = item.optInt("index"),
-                    startByte = item.optLong("startByte"),
-                    endByte = item.optLong("endByte"),
-                    downloadedBytes = item.optLong("downloadedBytes"),
-                    status = item.optString("status"),
-                    tmpFilePath = item.optString("tmpFilePath"),
-                    retryCount = item.optInt("retryCount", 0),
-                    createdAt = item.optLong("createdAt"),
-                    updatedAt = item.optLong("updatedAt"),
-                )
-            }
-            result[appId] = list
-        }
-        return result
-    }
-
     /** 从 JSON 对象解析下载偏好，对象为 null 时返回 null 表示无数据。 */
     private fun parseDownloadPreferences(obj: JSONObject?): DownloadPreferences? {
         if (obj == null) {
@@ -411,7 +337,6 @@ class AppLocalDataSource(
                     obj.keys().forEach { key -> parsedStaged[key] = obj.optString(key) }
                 }
                 val parsedTasks = parseDownloadTasks(root.optJSONArray("downloadTasks"))
-                val parsedSegments = parseDownloadSegments(root.optJSONObject("downloadSegments"))
                 val parsedPreferences = parseDownloadPreferences(root.optJSONObject("downloadPreferences"))
                 val parsedPolicy = parsePolicySettings(root.optJSONObject("policySettings"))
                 val parsedRecent = parseStringList(root.optJSONArray("recentlyOpenedPackages"))
@@ -424,8 +349,6 @@ class AppLocalDataSource(
                 stagedUpgradeVersions.putAll(parsedStaged)
                 downloadTasks.clear()
                 downloadTasks.putAll(parsedTasks)
-                downloadSegments.clear()
-                downloadSegments.putAll(parsedSegments)
                 parsedPreferences?.let { downloadPreferences = it }
                 parsedPolicy?.let { policySettings = it }
                 recentlyOpenedPackages.clear()
@@ -480,34 +403,6 @@ class AppLocalDataSource(
                     put("segmentCount", task.segmentCount)
                     put("createdAt", task.createdAt)
                     put("updatedAt", task.updatedAt)
-                },
-            )
-        }
-    }
-
-    /** 将下载分片序列化为 JSON 对象。 */
-    private fun buildDownloadSegmentsJson(): JSONObject = JSONObject().apply {
-        downloadSegments.forEach { (appId, segments) ->
-            put(
-                appId,
-                JSONArray().apply {
-                    segments.forEach { seg ->
-                        put(
-                            JSONObject().apply {
-                                put("segmentId", seg.segmentId)
-                                put("taskId", seg.taskId)
-                                put("index", seg.index)
-                                put("startByte", seg.startByte)
-                                put("endByte", seg.endByte)
-                                put("downloadedBytes", seg.downloadedBytes)
-                                put("status", seg.status)
-                                put("tmpFilePath", seg.tmpFilePath)
-                                put("retryCount", seg.retryCount)
-                                put("createdAt", seg.createdAt)
-                                put("updatedAt", seg.updatedAt)
-                            },
-                        )
-                    }
                 },
             )
         }
@@ -592,7 +487,6 @@ class AppLocalDataSource(
                 },
             )
             put("downloadTasks", buildDownloadTasksJson())
-            put("downloadSegments", buildDownloadSegmentsJson())
             put(
                 "downloadPreferences",
                 JSONObject().apply {

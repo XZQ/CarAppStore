@@ -3,7 +3,6 @@ package com.xzq.appstore.data.repository
 import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppInfo
 import com.xzq.appstore.data.model.DownloadPreferences
-import com.xzq.appstore.data.model.DownloadSegmentRecord
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.PolicySettings
@@ -60,15 +59,6 @@ interface AppRepository {
 
     /** 删除指定应用的下载任务。 */
     suspend fun removeDownloadTask(appId: String)
-
-    /** 清理全部已完成下载任务。 */
-    suspend fun clearCompletedDownloadTasks(): Int
-
-    /** 保存下载分片记录。 */
-    suspend fun saveDownloadSegments(appId: String, segments: List<DownloadSegmentRecord>)
-
-    /** 读取下载分片记录。 */
-    suspend fun getDownloadSegments(appId: String): List<DownloadSegmentRecord>
 
     /** 获取指定应用的下载目标文件。 */
     suspend fun getOrCreateDownloadFile(appId: String): File

@@ -29,7 +29,6 @@ import java.io.File
 import java.nio.file.Files
 import com.xzq.appstore.data.model.AppInfo
 import com.xzq.appstore.data.model.DownloadPreferences
-import com.xzq.appstore.data.model.DownloadSegmentRecord
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.PolicySettings
@@ -600,9 +599,6 @@ class DefaultInstallManagerTest {
             taskRemoved.add(appId)
         }
 
-        override suspend fun clearCompletedDownloadTasks() = 0
-        override suspend fun saveDownloadSegments(appId: String, segments: List<DownloadSegmentRecord>) = Unit
-        override suspend fun getDownloadSegments(appId: String) = emptyList<DownloadSegmentRecord>()
         override suspend fun getOrCreateDownloadFile(appId: String): File {
             return File(workDir, "downloads/$appId.apk").apply { parentFile?.mkdirs() }
         }

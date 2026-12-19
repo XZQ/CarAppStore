@@ -1,7 +1,6 @@
 package com.xzq.appstore.data.local.store
 
 import com.xzq.appstore.data.local.entity.DownloadArtifactRefEntity
-import com.xzq.appstore.data.local.entity.DownloadSegmentEntity
 import com.xzq.appstore.data.local.entity.DownloadTaskEntity
 import com.xzq.appstore.data.local.entity.InstalledAppEntity
 import com.xzq.appstore.data.local.entity.SettingsEntity
@@ -24,12 +23,6 @@ interface LocalStoreFacade {
 
     /** 删除指定应用的下载任务记录。 */
     fun removeDownloadTask(appId: String)
-
-    /** 保存指定应用的下载分片记录。 */
-    fun saveDownloadSegments(appId: String, segments: List<DownloadSegmentEntity>)
-
-    /** 读取指定应用的下载分片记录。 */
-    fun getDownloadSegments(appId: String): List<DownloadSegmentEntity>
 
     /** 保存下载产物引用记录。 */
     fun saveDownloadArtifactRef(entity: DownloadArtifactRefEntity)

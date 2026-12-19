@@ -2,6 +2,7 @@ package com.xzq.appstore.data.local.store
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -19,7 +20,7 @@ class JsonBackedLocalStoreFacadeTest {
     }
 
     @Test
-    fun `读取旧结构化 store 时会补齐 schemaVersion 并保留分片映射`() {
+    fun `读取旧结构化 store 时会补齐 schemaVersion 并丢弃旧分片 section`() {
         val storeFile = createTempFile("structured-store.json")
         storeFile.writeText(
             """
@@ -63,14 +64,13 @@ class JsonBackedLocalStoreFacadeTest {
         val facade = JsonBackedLocalStoreFacade(storeFile)
 
         val task = facade.getDownloadTask("app.demo")
-        val segments = facade.getDownloadSegments("app.demo")
         val persisted = JSONObject(storeFile.readText())
 
         assertNotNull(task)
         assertEquals("task-1", task?.taskId)
-        assertEquals(1, segments.size)
-        assertEquals("seg-1", segments.first().segmentId)
         assertEquals(2, persisted.optInt("schemaVersion"))
+        // 分片由 core DownloadStore 独立落盘，旧结构化 store 遗留的分片 section 不再迁移。
+        assertFalse(persisted.has("downloadSegments"))
     }
 
     @Test

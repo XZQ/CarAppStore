@@ -54,8 +54,6 @@ class AppRepository {
     +getDownloadTask(appId)
     +getAllDownloadTasks()
     +removeDownloadTask(appId)
-    +saveDownloadSegments(appId, segments)
-    +getDownloadSegments(appId)
     +getOrCreateDownloadFile(appId)
     +getDownloadPreferences()
     +saveDownloadPreferences(preferences)

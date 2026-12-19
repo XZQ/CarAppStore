@@ -1,8 +1,6 @@
 package com.xzq.appstore.data.local.mapper
 
-import com.xzq.appstore.data.local.entity.DownloadSegmentEntity
 import com.xzq.appstore.data.local.entity.DownloadTaskEntity
-import com.xzq.appstore.data.model.DownloadSegmentRecord
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.domain.state.DownloadStatus
 
@@ -53,36 +51,6 @@ object DownloadTaskMapper {
         checksumType = entity.checksumType,
         checksumValue = entity.checksumValue,
         segmentCount = entity.segmentCount,
-        createdAt = entity.createdAt,
-        updatedAt = entity.updatedAt,
-    )
-
-    /** 把下载分片业务模型转换为本地实体。 */
-    fun toSegmentEntity(record: DownloadSegmentRecord): DownloadSegmentEntity = DownloadSegmentEntity(
-        segmentId = record.segmentId,
-        taskId = record.taskId,
-        index = record.index,
-        startByte = record.startByte,
-        endByte = record.endByte,
-        downloadedBytes = record.downloadedBytes,
-        status = record.status,
-        tmpFilePath = record.tmpFilePath,
-        retryCount = record.retryCount,
-        createdAt = record.createdAt,
-        updatedAt = record.updatedAt,
-    )
-
-    /** 把本地下载分片实体转换为业务模型。 */
-    fun fromSegmentEntity(entity: DownloadSegmentEntity): DownloadSegmentRecord = DownloadSegmentRecord(
-        segmentId = entity.segmentId,
-        taskId = entity.taskId,
-        index = entity.index,
-        startByte = entity.startByte,
-        endByte = entity.endByte,
-        downloadedBytes = entity.downloadedBytes,
-        status = entity.status,
-        tmpFilePath = entity.tmpFilePath,
-        retryCount = entity.retryCount,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
     )
