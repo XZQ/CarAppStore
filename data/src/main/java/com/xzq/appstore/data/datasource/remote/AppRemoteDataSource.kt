@@ -3,6 +3,7 @@ package com.xzq.appstore.data.datasource.remote
 import android.content.Context
 import com.xzq.appstore.common.grayscale.GrayscaleHeaderStore
 import com.xzq.appstore.core.logger.AppLogger
+import com.xzq.appstore.data.downloadenv.DownloadEnvironmentConfig
 import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppInfo
 import com.xzq.appstore.data.model.UpgradeInfo
@@ -33,7 +34,7 @@ class AppRemoteDataSource(
     /** 目录信任元数据策略；生产与测试环境严格，Debug + LOCAL_SIM 放宽。 */
     catalogTrustPolicy: AppCatalogTrustPolicy = AppCatalogTrustPolicy.STRICT,
 ) {
-    private val catalogChannel = catalogRequestHeaders["X-Client-Channel"].orEmpty()
+    private val catalogChannel = catalogRequestHeaders[DownloadEnvironmentConfig.HEADER_CLIENT_CHANNEL].orEmpty()
     private val installationIdStore = CatalogInstallationIdStore(context.applicationContext.noBackupFilesDir)
     private val installationId by lazy { installationIdStore.getOrCreate() }
 

@@ -38,6 +38,12 @@ data class DownloadEnvironmentConfig(
     val runtimeDownloadAuthentication: Boolean = false,
 ) {
     companion object {
+        /** 目录请求里标识客户端渠道的请求头；渠道参与灰度可见性判断，改名必须同步 AppRemoteDataSource。 */
+        const val HEADER_CLIENT_CHANNEL = "X-Client-Channel"
+
+        /** 目录请求里标识客户端平台的请求头。 */
+        const val HEADER_CLIENT_PLATFORM = "X-Client-Platform"
+
         /** 根据下载环境生成对应的能力配置。 */
         fun forEnvironment(environment: DownloadEnvironment): DownloadEnvironmentConfig {
             return when (environment) {
@@ -48,7 +54,6 @@ data class DownloadEnvironmentConfig(
                     allowDirectHttp = true,
                     catalogEndpointUrl = configuredCatalogUrl(BuildConfig.CARAPPSTORE_CATALOG_DEV_URL, null),
                     catalogRequestHeaders = configuredCatalogHeaders("carappstore-dev"),
-                    downloadRequestHeaders = configuredDownloadHeaders(),
                     downloadBaseUrl = configuredDownloadBaseUrl(BuildConfig.CARAPPSTORE_DOWNLOAD_DEV_BASE_URL, "https://example.com"),
                 )
 
@@ -62,7 +67,6 @@ data class DownloadEnvironmentConfig(
                         "https://test.example.org/carappstore/catalog.json",
                     ),
                     catalogRequestHeaders = configuredCatalogHeaders("carappstore-test"),
-                    downloadRequestHeaders = configuredDownloadHeaders(),
                     downloadBaseUrl = configuredDownloadBaseUrl(
                         BuildConfig.CARAPPSTORE_DOWNLOAD_TEST_BASE_URL,
                         "https://test-download.example.org",
@@ -76,7 +80,7 @@ data class DownloadEnvironmentConfig(
                     allowDirectHttp = true,
                     catalogEndpointUrl = configuredCatalogUrl(BuildConfig.CARAPPSTORE_CATALOG_PROD_URL, null),
                     catalogRequestHeaders = configuredCatalogHeaders("carappstore-prod"),
-                    downloadRequestHeaders = configuredDownloadHeaders(),
+                    // 固定下载凭证已废弃：APK 请求只携带运行时短期凭证，这里不注入任何静态请求头。
                     downloadBaseUrl = configuredDownloadBaseUrl(BuildConfig.CARAPPSTORE_DOWNLOAD_PROD_BASE_URL, ""),
                     runtimeCatalogAuthentication = BuildConfig.CARAPPSTORE_CATALOG_AUTH_MODE.trim().equals("RUNTIME", ignoreCase = true),
                     runtimeDownloadAuthentication = BuildConfig.CARAPPSTORE_DOWNLOAD_AUTH_MODE.trim().equals("RUNTIME", ignoreCase = true),
@@ -89,7 +93,6 @@ data class DownloadEnvironmentConfig(
                     allowDirectHttp = true,
                     catalogEndpointUrl = "http://10.0.2.2:8080/catalog.json",
                     catalogRequestHeaders = configuredCatalogHeaders("carappstore-local"),
-                    downloadRequestHeaders = configuredDownloadHeaders(),
                     downloadBaseUrl = "http://10.0.2.2:8080",
                 )
             }
@@ -104,9 +107,7 @@ data class DownloadEnvironmentConfig(
         }
 
         private fun configuredCatalogHeaders(channel: String): Map<String, String> {
-            return mapOf("X-Client-Channel" to channel, "X-Client-Platform" to "android")
+            return mapOf(HEADER_CLIENT_CHANNEL to channel, HEADER_CLIENT_PLATFORM to "android")
         }
-
-        private fun configuredDownloadHeaders(): Map<String, String> = emptyMap()
     }
 }
