@@ -107,7 +107,9 @@ function Find-ApkSigner {
     if (-not $sdkRoot -or -not (Test-Path -LiteralPath $sdkRoot)) {
         throw 'Android SDK path is unavailable. Configure ANDROID_SDK_ROOT or local.properties.'
     }
+    # 预览版目录名（如 36.2.0-rc1）无法转换成 [version]：排序会报错且顺序不可靠，只考虑稳定版本号的目录。
     $candidate = Get-ChildItem -LiteralPath (Join-Path $sdkRoot 'build-tools') -Directory |
+        Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
         Sort-Object { [version]$_.Name } -Descending |
         ForEach-Object { Join-Path $_.FullName 'apksigner.bat' } |
         Where-Object { Test-Path -LiteralPath $_ } |
