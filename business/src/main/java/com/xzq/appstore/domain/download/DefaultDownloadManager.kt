@@ -895,16 +895,10 @@ class DefaultDownloadManager(
                 errorCode = null,
             )
 
-            DownloadStatus.PAUSED, DownloadStatus.RUNNING, DownloadStatus.WAITING -> stateCenter.updateDownload(
-                appId = record.appId,
-                status = record.status,
-                progress = record.progress,
-                localApkPath = null,
-                errorMessage = record.failureMessage,
-                errorCode = record.failureCode,
-            )
-
-            DownloadStatus.FAILED, DownloadStatus.CANCELED, DownloadStatus.IDLE -> stateCenter.updateDownload(
+            // 除完成态外的任务都不携带可安装产物，只回放记录里的进度与失败信息。
+            DownloadStatus.PAUSED, DownloadStatus.RUNNING, DownloadStatus.WAITING,
+            DownloadStatus.FAILED, DownloadStatus.CANCELED, DownloadStatus.IDLE,
+            -> stateCenter.updateDownload(
                 appId = record.appId,
                 status = record.status,
                 progress = record.progress,
