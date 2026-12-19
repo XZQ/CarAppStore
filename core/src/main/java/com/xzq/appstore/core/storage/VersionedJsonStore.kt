@@ -138,16 +138,16 @@ class VersionedJsonStore(
     }
 
     /**
-     * 把更新 schema 的原始文件复制为侧车备份，只在首次降级写入前执行一次。
+     * 把更新 schema 的原始文件复制为侧车备份，最多保留一代。
+     *
+     * 每个降级周期都刷新备份：只在首次降级时备份的话，「降级 → 重新安装新版本并写入新数据 → 再次降级」
+     * 的第二个周期会覆盖掉最新数据，留下的却还是上一代的旧备份。
      *
      * 备份失败不阻断写入：此时继续保留主文件反而会让每次启动都重复尝试备份。
      */
     private fun backupNewerSchemaFileLocked() {
         val backupFile = File(storeFile.parentFile, storeFile.name + NEWER_SCHEMA_FILE_SUFFIX)
-        if (backupFile.exists()) {
-            return
-        }
-        runCatching { storeFile.copyTo(backupFile, overwrite = false) }
+        runCatching { storeFile.copyTo(backupFile, overwrite = true) }
     }
 
     /** 创建带 schemaVersion 的默认根节点。 */

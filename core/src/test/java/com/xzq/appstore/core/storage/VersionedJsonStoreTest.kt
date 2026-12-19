@@ -77,6 +77,27 @@ class VersionedJsonStoreTest {
     }
 
     @Test
+    fun `第二个降级周期会刷新备份而不是沿用上一代`() {
+        val storeFile = createTempFile("versioned-json-store-downgrade-twice.json")
+        storeFile.writeText("""{"schemaVersion":5,"payload":"first-newer"}""")
+        val secondBody = """{"schemaVersion":5,"payload":"second-newer","futureField":42}"""
+        val store = VersionedJsonStore(
+            storeFile = storeFile,
+            schemaVersion = 2,
+            defaultRootFactory = { JSONObject() },
+            migration = { error("降级读取不应执行旧版迁移") },
+        )
+
+        store.update { root -> root.put("payload", "downgraded-once") }
+        // 重新安装新版本后主文件再次变为更高 schema，并且带上了更新的数据。
+        storeFile.writeText(secondBody)
+        store.update { root -> root.put("payload", "downgraded-twice") }
+
+        val backup = File(storeFile.parentFile, storeFile.name + ".newer-schema")
+        assertEquals("备份必须反映本次被覆盖前的最新文件", secondBody, backup.readText())
+    }
+
+    @Test
     fun `update 会基于默认根节点写入内容`() {
         val storeFile = createTempFile("versioned-json-update.json")
         val store = VersionedJsonStore(
