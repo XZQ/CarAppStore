@@ -707,7 +707,6 @@ class DefaultUpgradeManagerTest {
         }
 
         override suspend fun markInstalled(appId: String) = Unit
-        override suspend fun isInstalled(appId: String) = true
         override suspend fun saveDownloadedApk(appId: String, apkPath: String) {
             apkPaths[appId] = apkPath
         }

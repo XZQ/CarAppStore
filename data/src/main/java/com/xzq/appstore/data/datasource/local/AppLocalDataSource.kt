@@ -102,11 +102,6 @@ class AppLocalDataSource(
         persistLocked()
     }
 
-    /** 判断指定应用是否已经安装。 */
-    fun isInstalled(appId: String): Boolean = legacyStoreLock.withLock {
-        installedApps.any { it.appId == appId }
-    }
-
     /** 保存已下载 APK 的路径引用。 */
     fun saveDownloadedApk(appId: String, apkPath: String) = legacyStoreLock.withLock {
         downloadedApkPaths[appId] = apkPath

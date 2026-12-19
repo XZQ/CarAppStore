@@ -791,8 +791,6 @@ class DefaultDownloadManagerTest {
 
         override suspend fun markInstalled(appId: String) = Unit
 
-        override suspend fun isInstalled(appId: String): Boolean = false
-
         override suspend fun saveDownloadedApk(appId: String, apkPath: String) {
             downloadedApkPaths[appId] = apkPath
         }

@@ -28,9 +28,6 @@ interface AppRepository {
     /** 标记指定应用已安装。 */
     suspend fun markInstalled(appId: String)
 
-    /** 判断指定应用当前是否已安装。 */
-    suspend fun isInstalled(appId: String): Boolean
-
     /** 保存下载完成的 APK 路径。 */
     suspend fun saveDownloadedApk(appId: String, apkPath: String)
 

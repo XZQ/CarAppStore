@@ -314,10 +314,6 @@ class DefaultAppManagerTest {
 
         override suspend fun markInstalled(appId: String) = Unit
 
-        override suspend fun isInstalled(appId: String): Boolean {
-            return installedApps.any { it.appId == appId }
-        }
-
         override suspend fun saveDownloadedApk(appId: String, apkPath: String) = Unit
 
         override suspend fun getDownloadedApk(appId: String): String? = null

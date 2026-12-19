@@ -14,7 +14,6 @@ import com.xzq.appstore.data.datasource.system.AppSystemDataSource
 import com.xzq.appstore.data.downloadenv.DownloadEnvironmentConfig
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -112,21 +111,12 @@ class RealAppRepositoryTest {
     }
 
     @Test
-    fun `isInstalled flips from false to true after markInstalled`() = runTest {
-        assertFalse(repository.isInstalled("test_app"))
-        installSystemPackage()
-        repository.markInstalled("test_app")
-        assertTrue(repository.isInstalled("test_app"))
-    }
-
-    @Test
     fun `getInstalledApps ignores stale local mirror after system uninstall`() = runTest {
         installSystemPackage()
         repository.markInstalled("test_app")
         shadowOf(context.packageManager).removePackage("com.example.test")
 
         assertTrue(repository.getInstalledApps().isEmpty())
-        assertFalse(repository.isInstalled("test_app"))
     }
 
     private fun installSystemPackage(versionName: String = "1.0.0") {

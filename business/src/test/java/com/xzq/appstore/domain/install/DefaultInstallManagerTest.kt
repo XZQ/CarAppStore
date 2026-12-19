@@ -569,7 +569,6 @@ class DefaultInstallManagerTest {
             installedApps.add(appId)
         }
 
-        override suspend fun isInstalled(appId: String) = installedApps.contains(appId)
         override suspend fun saveDownloadedApk(appId: String, apkPath: String) {
             apkPaths[appId] = apkPath
         }

@@ -44,7 +44,6 @@ class AppRepository {
     +getAppDetail(appId)
     +getInstalledApps()
     +markInstalled(appId)
-    +isInstalled(appId)
     +saveDownloadedApk(appId, apkPath)
     +getDownloadedApk(appId)
     +clearDownloadedApk(appId)
@@ -146,9 +145,8 @@ sequenceDiagram
 负责：
 
 - `openApp()` — 通过 PackageManager.getLaunchIntentForPackage 启动应用
-- `isPackageInstalled()` — 查询包是否已安装
-- `getInstalledVersion()` — 获取已安装版本号
-- `queryInstalledApps()` — 批量查询已安装应用
+- `canConfirmPackageAbsence()` — 当前是否具备确认「包已卸载」的包可见性
+- `queryInstalledApps()` — 批量查询已安装应用；未返回的包即确认缺席，调用方不再逐包二次查询
 
 ### 6.5 `AppRemoteDataSource`
 

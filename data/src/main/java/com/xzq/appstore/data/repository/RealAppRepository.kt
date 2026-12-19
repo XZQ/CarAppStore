@@ -86,13 +86,6 @@ class RealAppRepository(
         local.consumeStagedUpgradeVersion(appId)
     }
 
-    /** 判断指定应用是否已安装，优先使用系统包管理器而不是本地镜像。 */
-    override suspend fun isInstalled(appId: String): Boolean {
-        val detail = runCatching { remote.getAppDetail(appId) }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-        val packageName = detail?.packageName ?: local.getInstalledApps().firstOrNull { it.appId == appId }?.packageName
-        return packageName != null && system.isPackageInstalled(packageName)
-    }
-
     /** 保存已下载 APK 路径。 */
     override suspend fun saveDownloadedApk(appId: String, apkPath: String) {
         local.saveDownloadedApk(appId, apkPath)

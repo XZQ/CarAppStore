@@ -30,36 +30,6 @@ class AppSystemDataSource(
     fun canConfirmPackageAbsence(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
         context.checkSelfPermission("android.permission.QUERY_ALL_PACKAGES") == PackageManager.PERMISSION_GRANTED
 
-    /** 查询指定包名是否已安装。 */
-    fun isPackageInstalled(packageName: String): Boolean {
-        return try {
-            context.packageManager.getPackageInfo(packageName, 0)
-            true
-        } catch (_: PackageManager.NameNotFoundException) {
-            false
-        }
-    }
-
-    /** 查询指定包名的已安装版本号，未安装时返回 null。 */
-    fun getInstalledVersion(packageName: String): String? {
-        return try {
-            context.packageManager.getPackageInfo(packageName, 0).versionName
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        }
-    }
-
-    /** 查询指定 APK 文件的包信息，用于安装前校验。 */
-    fun getPackageInfoFromApk(apkPath: String): ApkPackageInfo? {
-        return try {
-            val info = context.packageManager.getPackageArchiveInfo(apkPath, 0) ?: return null
-            val packageName = info.packageName?.takeIf { it.isNotBlank() } ?: return null
-            ApkPackageInfo(packageName = packageName, versionName = info.versionName.orEmpty(), versionCode = info.numericVersion())
-        } catch (_: Exception) {
-            null
-        }
-    }
-
     /**
      * 查询指定包名的已安装应用。
      *
@@ -81,12 +51,3 @@ class AppSystemDataSource(
     @Suppress("DEPRECATION")
     private fun PackageInfo.numericVersion(): Long = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode else versionCode.toLong()
 }
-
-/** APK 文件解析结果。 */
-data class ApkPackageInfo(
-    /** APK 中声明的包名。 */
-    val packageName: String,
-    /** APK 中声明的版本号。 */
-    val versionName: String,
-    val versionCode: Long = 0L,
-)
