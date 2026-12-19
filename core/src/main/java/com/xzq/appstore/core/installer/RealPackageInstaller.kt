@@ -4,8 +4,8 @@ import com.xzq.appstore.core.logger.AppLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 
 class RealPackageInstaller(
     /** 系统安装会话适配层，负责与平台 Session API 交互。 */
@@ -134,7 +134,8 @@ class RealPackageInstaller(
 
     /** 将安装包写入平台 Session，并把写入失败转换为可重试事件。 */
     private suspend fun writeSession(request: InstallRequest, sessionId: Int, onEvent: suspend (InstallEvent) -> Unit): Boolean {
-        delay(80L)
+        // 进入阻塞写入前让出一次作为取消检查点；不再用固定延迟模拟进度节奏。
+        yield()
         val writeOk = try {
             sessionAdapter.writeApkToSession(sessionId, request.apkFile)
         } catch (canceled: CancellationException) {
@@ -164,7 +165,8 @@ class RealPackageInstaller(
 
     /** 提交并等待系统确认，协程取消由外层统一持久化和回收。 */
     private suspend fun commitSession(sessionId: Int, onEvent: suspend (InstallEvent) -> Unit): InstallCommitResult {
-        delay(120L)
+        // 与 writeSession 相同：只保留取消检查点，提交前不固定等待。
+        yield()
         sessionStore.updateStatus(sessionId = sessionId, status = InstallSessionStatus.COMMITTED, progress = 80)
         onEvent(InstallEvent.Progress(sessionId, 80))
         val commit = try {
