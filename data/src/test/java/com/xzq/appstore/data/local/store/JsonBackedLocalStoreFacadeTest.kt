@@ -3,6 +3,8 @@ package com.xzq.appstore.data.local.store
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -69,6 +71,29 @@ class JsonBackedLocalStoreFacadeTest {
         assertEquals(1, segments.size)
         assertEquals("seg-1", segments.first().segmentId)
         assertEquals(2, persisted.optInt("schemaVersion"))
+    }
+
+    @Test
+    fun `非对象条目按缺失处理而不是解码成空实体`() {
+        val storeFile = createTempFile("structured-store-malformed.json")
+        storeFile.writeText(
+            """
+            {
+              "schemaVersion": 2,
+              "installedApps": {"app.demo": "not-an-object"},
+              "downloadTasks": {"app.demo": 42},
+              "downloadSegments": {},
+              "downloadArtifactRefs": {},
+              "settings": {"policy_settings": "not-json"}
+            }
+            """.trimIndent(),
+        )
+        val facade = JsonBackedLocalStoreFacade(storeFile)
+
+        assertNull(facade.getDownloadTask("app.demo"))
+        assertNull(facade.getSetting("policy_settings"))
+        assertTrue(facade.getAllDownloadTasks().isEmpty())
+        assertTrue(facade.getInstalledApps().isEmpty())
     }
 
     private fun createTempFile(fileName: String): File {

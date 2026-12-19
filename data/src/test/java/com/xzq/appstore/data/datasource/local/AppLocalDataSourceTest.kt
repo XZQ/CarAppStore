@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.test.core.app.ApplicationProvider
 import com.xzq.appstore.data.local.store.JsonBackedLocalStoreFacade
+import com.xzq.appstore.data.model.DownloadPreferences
 import com.xzq.appstore.data.model.DownloadTaskRecord
+import com.xzq.appstore.data.model.PolicySettings
 import com.xzq.appstore.domain.state.DownloadStatus
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -112,5 +114,32 @@ class AppLocalDataSourceTest {
         assertEquals("legacy", legacy.readText())
         assertEquals(legacy.path, AppLocalDataSource(context).getDownloadedApk("app_a"))
         assertNull(AppLocalDataSource(context).getDownloadedApk("app.a"))
+    }
+
+    @Test
+    fun `结构化设置值无法解析时回退到 legacy 或默认值而不是抛错`() {
+        val storeFile = File(context.filesDir, "structured_local_store.json")
+        storeFile.writeText(
+            """
+            {
+              "schemaVersion": 2,
+              "installedApps": {},
+              "downloadTasks": {},
+              "downloadSegments": {},
+              "downloadArtifactRefs": {},
+              "settings": {
+                "policy_settings": {"key": "policy_settings", "value": "corrupted", "updatedAt": 1},
+                "download_preferences": {"key": "download_preferences", "value": "{not json", "updatedAt": 1},
+                "recently_opened_packages": {"key": "recently_opened_packages", "value": "not a json array", "updatedAt": 1}
+              }
+            }
+            """.trimIndent(),
+        )
+        val reopened = AppLocalDataSource(context, JsonBackedLocalStoreFacade(storeFile))
+
+        // 策略中心在构造函数里读取该设置，损坏的条目不能让容器初始化整体失败。
+        assertEquals(PolicySettings(), reopened.getPolicySettings())
+        assertEquals(DownloadPreferences(), reopened.getDownloadPreferences())
+        assertTrue(reopened.getRecentlyOpenedPackages().isEmpty())
     }
 }

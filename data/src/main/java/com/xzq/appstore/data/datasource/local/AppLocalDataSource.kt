@@ -545,15 +545,15 @@ class AppLocalDataSource(
         put("maxAutoRetryCount", value.maxAutoRetryCount)
     }.toString()
 
-    /** 从 JSON 字符串解码下载偏好。 */
-    private fun decodeDownloadPreferences(raw: String): DownloadPreferences {
+    /** 从 JSON 字符串解码下载偏好；无法解析时返回 null，交给 legacy 镜像或默认值兜底。 */
+    private fun decodeDownloadPreferences(raw: String): DownloadPreferences? = runCatching {
         val json = JSONObject(raw)
-        return DownloadPreferences(
+        DownloadPreferences(
             autoResumeOnLaunch = json.optBoolean("autoResumeOnLaunch", false),
             autoRetryEnabled = json.optBoolean("autoRetryEnabled", true),
             maxAutoRetryCount = json.optInt("maxAutoRetryCount", 2).coerceAtLeast(0),
         )
-    }
+    }.onFailure { logger.w("AppLocalDataSource", "Unable to decode stored download preferences; using legacy or defaults", it) }.getOrNull()
 
     /** 将策略设置编码为 JSON 字符串。 */
     private fun encodePolicySettings(value: PolicySettings): String = JSONObject().apply {
@@ -562,19 +562,22 @@ class AppLocalDataSource(
         put("lowStorageMode", value.lowStorageMode)
     }.toString()
 
-    /** 从 JSON 字符串解码策略设置。 */
-    private fun decodePolicySettings(raw: String): PolicySettings {
+    /** 从 JSON 字符串解码策略设置；无法解析时返回 null，避免损坏的设置项阻断容器初始化。 */
+    private fun decodePolicySettings(raw: String): PolicySettings? = runCatching {
         val json = JSONObject(raw)
-        return PolicySettings(
+        PolicySettings(
             wifiConnected = json.optBoolean("wifiConnected", true),
             parkingMode = json.optBoolean("parkingMode", true),
             lowStorageMode = json.optBoolean("lowStorageMode", false),
         )
-    }
+    }.onFailure { logger.w("AppLocalDataSource", "Unable to decode stored policy settings; using legacy or defaults", it) }.getOrNull()
 
     private fun encodeStringList(values: List<String>): String = buildStringArray(values).toString()
 
-    private fun decodeStringList(raw: String): List<String> = parseStringList(JSONArray(raw))
+    /** 从 JSON 字符串解码字符串列表；无法解析时返回 null，交给 legacy 镜像兜底。 */
+    private fun decodeStringList(raw: String): List<String>? = runCatching { parseStringList(JSONArray(raw)) }
+        .onFailure { logger.w("AppLocalDataSource", "Unable to decode stored string list; using legacy or defaults", it) }
+        .getOrNull()
 
     /** 调用方必须已持有 legacyStoreLock。将当前 legacy 内存镜像持久化回兼容文件。 */
     private fun persistLocked() {

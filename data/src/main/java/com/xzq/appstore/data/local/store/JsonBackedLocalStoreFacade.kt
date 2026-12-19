@@ -227,7 +227,7 @@ class JsonBackedLocalStoreFacade(
         }
     }
 
-    /** 读取对象 map 结构。 */
+    /** 读取对象 map 结构；非对象条目（旧格式或外部篡改）按缺失处理，不包装成空对象。 */
     private fun readMap(name: String): Map<String, JSONObject> {
         val root = readRoot()
         val obj = root.optJSONObject(name) ?: JSONObject()
@@ -235,7 +235,7 @@ class JsonBackedLocalStoreFacade(
         val keys = obj.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            result[key] = obj.optJSONObject(key) ?: JSONObject()
+            obj.optJSONObject(key)?.let { result[key] = it }
         }
         return result
     }
