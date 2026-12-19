@@ -146,7 +146,6 @@ class AppRemoteDataSource(
                 }
             }
             // 本协程成为加载者：网络 / 磁盘 / 资源回退都在锁外执行，慢网不阻塞其他目录读者。
-            val loadedAtNanos = monotonicClockNanos()
             try {
                 val result = catalogSource.loadWithOrigin()
                 val fresh = result.items.filter { item ->
@@ -158,7 +157,9 @@ class AppRemoteDataSource(
                     items = fresh,
                     fingerprint = fingerprint,
                     origin = result.origin,
-                    loadedAtNanos = loadedAtNanos,
+                    // TTL 从加载结束时刻起算：慢失败（等满连接超时后才回退）的降级结果若按开始时刻
+                    // 计龄，入缓存时就已超过降级 TTL，后续每次查询都会再等一次超时。
+                    loadedAtNanos = monotonicClockNanos(),
                 )
                 catalogCacheLock.withLock {
                     cachedVisibleCatalog = cache

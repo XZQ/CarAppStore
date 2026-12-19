@@ -94,6 +94,31 @@ class AppRemoteDataSourceTest {
     }
 
     @Test
+    fun `降级目录的 TTL 从加载结束时刻起算`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        var nowNanos = 1_000_000_000L
+        // 请求要等满连接超时才失败，期间时钟已经走过降级 TTL 的时长。
+        val httpClient = FlakyCatalogHttpClient(failures = 1, body = catalogJson("Catalog B"), onFetch = {
+            nowNanos += 8_000_000_000L
+        })
+        val source = AppRemoteDataSource(
+            context = context,
+            sourceCatalog = DownloadSourceCatalog(DownloadEnvironmentConfig()),
+            catalogEndpointUrl = "https://catalog.example.com/catalog.json",
+            httpClient = httpClient,
+            monotonicClockNanos = { nowNanos },
+        )
+
+        source.getHomeApps()
+        assertEquals(1, httpClient.fetchCount)
+
+        // 降级结果必须从返回时刻起享受完整的短 TTL，否则同一屏的后续查询会各自再等一次超时。
+        nowNanos += 1_000_000_000L
+        source.getHomeApps()
+        assertEquals(1, httpClient.fetchCount)
+    }
+
+    @Test
     fun `并发目录请求共享一次网络加载`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val httpClient = GatedCatalogHttpClient()
@@ -184,6 +209,8 @@ class AppRemoteDataSourceTest {
     private class FlakyCatalogHttpClient(
         private val failures: Int,
         private val body: String,
+        /** 每次发起请求时的附加动作，用于推进测试时钟。 */
+        private val onFetch: () -> Unit = {},
     ) : AppCatalogHttpClient {
         /** 实际发起的目录请求次数。 */
         var fetchCount: Int = 0
@@ -191,6 +218,7 @@ class AppRemoteDataSourceTest {
 
         override suspend fun fetch(request: AppCatalogHttpRequest): AppCatalogHttpResponse {
             fetchCount += 1
+            onFetch()
             if (fetchCount <= failures) {
                 throw IOException("catalog endpoint unavailable")
             }
