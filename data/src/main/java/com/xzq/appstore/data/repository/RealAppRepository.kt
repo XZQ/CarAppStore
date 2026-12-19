@@ -63,9 +63,12 @@ class RealAppRepository(
             item.copy(appId = app.appId, name = app.name)
         }
         val installedPackages = installed.mapTo(mutableSetOf()) { it.packageName }
-        val absent = if (system.canConfirmPackageAbsence()) knownApps.values.filter {
-            it.packageName !in installedPackages && !system.isPackageInstalled(it.packageName)
-        }.mapTo(mutableSetOf()) { it.appId } else emptySet()
+        // queryInstalledApps 已对每个已知包做过一次系统查询，未返回即确认缺席；不再逐包二次查询。
+        val absent = if (system.canConfirmPackageAbsence()) {
+            knownApps.values.filter { it.packageName !in installedPackages }.mapTo(mutableSetOf()) { it.appId }
+        } else {
+            emptySet()
+        }
         return InstalledAppsSnapshot(installed, absent)
     }
 

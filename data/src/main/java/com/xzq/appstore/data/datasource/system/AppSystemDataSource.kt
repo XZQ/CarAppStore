@@ -60,13 +60,17 @@ class AppSystemDataSource(
         }
     }
 
-    /** 通过 URI 查询系统已安装的全部应用列表。 */
+    /**
+     * 查询指定包名的已安装应用。
+     *
+     * 未安装的包不会出现在结果中；已安装但取不到 ApplicationInfo 的包以包名作为展示名返回，
+     * 调用方只凭返回集合就能同时判定「已安装」与「确认缺席」，不必再逐包二次查询。
+     */
     fun queryInstalledApps(packageNames: Set<String>): List<InstalledApp> {
         return packageNames.mapNotNull { packageName ->
             try {
                 val info = context.packageManager.getPackageInfo(packageName, 0)
-                val appInfo = info.applicationInfo ?: return@mapNotNull null
-                val name = context.packageManager.getApplicationLabel(appInfo).toString()
+                val name = info.applicationInfo?.let { context.packageManager.getApplicationLabel(it).toString() } ?: packageName
                 InstalledApp(appId = packageName, packageName = packageName, name = name, versionName = info.versionName.orEmpty(), versionCode = info.numericVersion())
             } catch (_: PackageManager.NameNotFoundException) {
                 null
