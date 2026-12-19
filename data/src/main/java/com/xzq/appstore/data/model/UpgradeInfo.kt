@@ -8,8 +8,6 @@ data class UpgradeInfo(
     val appId: String,
     /** 当前可升级到的最新版本。 */
     val latestVersion: String,
-    /** 执行升级链路时使用的安装包地址。 */
-    val apkUrl: String,
     /** 当前是否存在可升级版本。 */
     val hasUpgrade: Boolean,
     /** 升级变更摘要。 */

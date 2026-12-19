@@ -324,21 +324,18 @@ class DefaultAppManagerTest {
                 "music.app" -> UpgradeInfo(
                     appId = appId,
                     latestVersion = "1.1.0",
-                    apkUrl = "https://example.com/$appId.apk",
                     hasUpgrade = true, latestVersionCode = 2L,
                 )
 
                 "podcast.app" -> UpgradeInfo(
                     appId = appId,
                     latestVersion = "2.0.0",
-                    apkUrl = "https://example.com/$appId.apk",
                     hasUpgrade = false,
                 )
 
                 else -> UpgradeInfo(
                     appId = appId,
                     latestVersion = "2.0.0",
-                    apkUrl = "https://example.com/$appId.apk",
                     hasUpgrade = true, latestVersionCode = 2L,
                 )
             }

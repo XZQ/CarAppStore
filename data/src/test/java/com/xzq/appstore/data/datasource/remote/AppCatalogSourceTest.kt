@@ -216,7 +216,7 @@ class AppCatalogSourceTest {
                     versionName = "1.0.0",
                     apkUrl = "",
                 ),
-                upgradeInfo = UpgradeInfo(appId = appId, latestVersion = "1.0.1", apkUrl = "", hasUpgrade = true),
+                upgradeInfo = UpgradeInfo(appId = appId, latestVersion = "1.0.1", hasUpgrade = true),
             )
         }
 

@@ -739,7 +739,7 @@ class DefaultUpgradeManagerTest {
             apkPaths.remove(appId)
         }
 
-        override suspend fun getUpgradeInfo(appId: String) = UpgradeInfo(appId = appId, latestVersion = "2.0.0", apkUrl = "", hasUpgrade = true, latestVersionCode = 2L)
+        override suspend fun getUpgradeInfo(appId: String) = UpgradeInfo(appId = appId, latestVersion = "2.0.0", hasUpgrade = true, latestVersionCode = 2L)
         override suspend fun stageUpgrade(appId: String, versionName: String) {
             stageFailure?.let { throw it }
             stagedVersion = versionName

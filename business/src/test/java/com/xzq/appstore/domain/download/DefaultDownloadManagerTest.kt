@@ -783,7 +783,6 @@ class DefaultDownloadManagerTest {
         override suspend fun getUpgradeInfo(appId: String): UpgradeInfo = UpgradeInfo(
             appId = appId,
             latestVersion = "1.0.1",
-            apkUrl = detail.apkUrl,
             hasUpgrade = true,
         )
 
