@@ -618,7 +618,6 @@ class DefaultAppManager(
         UpgradeStatus.AVAILABLE -> TaskOverallStatus.PENDING
         UpgradeStatus.UPGRADING -> TaskOverallStatus.ACTIVE
         UpgradeStatus.FAILED -> TaskOverallStatus.FAILED
-        UpgradeStatus.SUCCESS -> TaskOverallStatus.COMPLETED
         UpgradeStatus.NONE -> TaskOverallStatus.PENDING
     }
 

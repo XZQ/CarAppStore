@@ -78,7 +78,6 @@ object CarUiStyle {
             state.downloadStatus == DownloadStatus.FAILED -> StatusTone.ERROR
             state.upgradeStatus == UpgradeStatus.FAILED -> StatusTone.ERROR
             state.installStatus == InstallStatus.INSTALLED -> StatusTone.SUCCESS
-            state.upgradeStatus == UpgradeStatus.SUCCESS -> StatusTone.SUCCESS
             state.downloadStatus == DownloadStatus.RUNNING -> StatusTone.INFO
             state.downloadStatus == DownloadStatus.WAITING -> StatusTone.INFO
             state.installStatus == InstallStatus.WAITING -> StatusTone.INFO

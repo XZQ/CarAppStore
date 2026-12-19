@@ -53,9 +53,6 @@ enum class UpgradeStatus {
     /** 升级执行中。 */
     UPGRADING,
 
-    /** 升级成功。 */
-    SUCCESS,
-
     /** 升级失败。 */
     FAILED,
 }
