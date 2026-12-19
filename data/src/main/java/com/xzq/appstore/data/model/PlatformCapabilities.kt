@@ -8,14 +8,13 @@ package com.xzq.appstore.data.model
  */
 enum class AppPlatform(
     val wireValue: String,
-    val displayName: String,
 ) {
-    ANDROID("android", "Android"),
-    IOS("ios", "iOS"),
-    MACOS("macos", "macOS"),
-    WINDOWS("windows", "Windows"),
-    LINUX("linux", "Linux"),
-    WEB("web", "Web"),
+    ANDROID("android"),
+    IOS("ios"),
+    MACOS("macos"),
+    WINDOWS("windows"),
+    LINUX("linux"),
+    WEB("web"),
     ;
 
     companion object {
