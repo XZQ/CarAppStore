@@ -146,7 +146,11 @@ class RealFileDownloader(
     private fun preparePlannedSegments(request: DownloadRequest, totalBytes: Long, supportsRange: Boolean): List<DownloadSegmentRecord> {
         request.targetFile.parentFile?.mkdirs()
         val taskTempDir = store.getTaskTempDir(request.taskId)
-        if (!request.targetFile.exists()) request.targetFile.createNewFile()
+        // 分片阶段只确认目标目录可写，不创建空目标文件：业务层冷启动恢复按「目标文件存在则其大小即进度」
+        // 判断，空占位会把已落盘的分片进度误判为 0。
+        if (request.targetFile.parentFile?.canWrite() != true) {
+            throw IOException(DownloaderText.FAILURE_STORAGE_IO)
+        }
         if (!supportsRange) store.clearSegments(request.taskId)
         var existingSegments = store.readSegments(request.taskId)
         if (existingSegments.isEmpty() || !DownloadSegmentValidator.isValid(request.taskId, taskTempDir, existingSegments, totalBytes)) {

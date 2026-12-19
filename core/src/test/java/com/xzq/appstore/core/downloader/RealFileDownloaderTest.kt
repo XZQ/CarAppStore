@@ -318,6 +318,8 @@ class RealFileDownloaderTest {
             val segment = segments.first()
             assertEquals(DownloaderText.STATUS_FAILED_INCOMPLETE, segment.status)
             assertEquals(SERVER_WRITE_CHUNK_BYTES.toLong(), segment.downloadedBytes)
+            // 分片未合并前不得留下空目标文件：业务层按「目标文件存在则其大小即进度」做冷启动恢复。
+            assertFalse("target file must not exist before segments are merged", fixture.request.targetFile.exists())
         }
     }
 
