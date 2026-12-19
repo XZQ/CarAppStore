@@ -17,6 +17,7 @@ import com.xzq.appstore.domain.state.DefaultStateCenter
 import com.xzq.appstore.domain.state.DownloadStatus
 import com.xzq.appstore.domain.state.InstallStatus
 import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.domain.state.StateCenter
 import com.xzq.appstore.domain.state.UpgradeStatus
 import com.xzq.appstore.domain.text.BusinessText
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,6 +104,28 @@ class DefaultAppManagerTest {
             assertEquals(phase, stateCenter.snapshot("music.app").installStatus)
             assertEquals(PrimaryAction.DISABLED, stateCenter.snapshot("music.app").primaryAction)
         }
+    }
+
+    @Test
+    fun `列表聚合每轮只对每个已装应用同步一次安装事实`() = runBlocking {
+        repository.installedApps += InstalledApp("music.app", "com.nio.music", "Music", "1.0.0", versionCode = 1L)
+        repository.installedApps += InstalledApp("podcast.app", "com.nio.podcast", "Podcast", "2.0.0", versionCode = 2L)
+        val syncs = AtomicInteger()
+        val countingStateCenter = object : StateCenter by stateCenter {
+            override fun syncInstalled(appId: String, versionName: String, versionCode: Long) {
+                syncs.incrementAndGet()
+                stateCenter.syncInstalled(appId, versionName, versionCode)
+            }
+        }
+        val manager = DefaultAppManager(repository = repository, stateCenter = countingStateCenter, installSessionStore = installSessionStore, policyCenter = policyCenter)
+
+        manager.getHomeApps()
+        assertEquals("首页卡片对 2 个已装应用各同步一次", 2, syncs.get())
+
+        manager.getMyApps()
+        manager.getUpgradeTasks()
+        manager.getTaskCenterStatsSnapshot()
+        assertEquals("四次聚合共 8 次同步，调用方不再重复同步", 8, syncs.get())
     }
 
     @Test

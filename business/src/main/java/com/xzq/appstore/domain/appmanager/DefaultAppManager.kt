@@ -47,7 +47,7 @@ class DefaultAppManager(
 ) : AppManager {
 
     override suspend fun refreshInstalledApps() {
-        syncInstalledAndUpgradeStates(loadInstalledApps())
+        syncUpgradeAvailabilities(loadInstalledApps())
     }
 
     private suspend fun loadInstalledApps(): List<InstalledApp> {
@@ -68,11 +68,9 @@ class DefaultAppManager(
         return buildAppCards(repository.getHomeApps())
     }
 
-    /** 基于目录条目构建应用卡片：同步已装版本与升级可用性后合成视图数据。 */
+    /** 基于目录条目构建应用卡片：loadInstalledApps 已同步已装版本，这里只需同步升级可用性后合成视图数据。 */
     private suspend fun buildAppCards(apps: List<AppInfo>): List<AppViewData> {
         val installed = loadInstalledApps().associateBy { it.appId }
-        // 先把已安装版本同步进状态中心，后续构建卡片时才能得到正确主按钮。
-        installed.forEach { (appId, app) -> stateCenter.syncInstalled(appId, app.versionName, app.versionCode) }
 
         return apps.mapNotNull { app ->
             // 卡片构建前先同步升级可用性，保证展示的主动作和状态文案一致。
@@ -121,11 +119,7 @@ class DefaultAppManager(
     /** 获取指定应用详情，并在已安装情况下补齐版本和升级状态。 */
     override suspend fun getAppDetail(appId: String): AppDetail {
         val detail = repository.getAppDetail(appId)
-        val installed = loadInstalledApps().firstOrNull { it.appId == appId }
-        if (installed != null) {
-            stateCenter.syncInstalled(appId, installed.versionName, installed.versionCode)
-            syncUpgradeAvailability(appId, installed.versionName)
-        }
+        loadInstalledApps().firstOrNull { it.appId == appId }?.let { syncUpgradeAvailability(appId, it.versionName) }
         return detail.copy(currentPlatform = platformCapabilities.currentPlatform)
     }
 
@@ -133,11 +127,8 @@ class DefaultAppManager(
     override suspend fun getMyApps(): List<AppViewData> {
         val homeApps = repository.getHomeApps().associateBy { it.appId }
         val installedApps = loadInstalledApps()
-        // “我的应用”以已安装应用为主，同时补充有进行中任务的应用。
-        installedApps.forEach { installed ->
-            stateCenter.syncInstalled(installed.appId, installed.versionName, installed.versionCode)
-            syncUpgradeAvailability(installed.appId, installed.versionName)
-        }
+        // “我的应用”以已安装应用为主，同时补充有进行中任务的应用；已装版本已由 loadInstalledApps 同步。
+        installedApps.forEach { syncUpgradeAvailability(it.appId, it.versionName) }
         val stateMap = stateCenter.observeAll().value
         val appIds = linkedSetOf<String>()
         installedApps.forEach { appIds.add(it.appId) }
@@ -165,7 +156,6 @@ class DefaultAppManager(
     override suspend fun getHomeAppViewData(appId: String): AppViewData? {
         val app = repository.getHomeApps().firstOrNull { it.appId == appId } ?: return null
         val installed = loadInstalledApps().firstOrNull { it.appId == appId }
-        if (installed != null) stateCenter.syncInstalled(appId, installed.versionName, installed.versionCode)
         syncUpgradeAvailability(appId, installed?.versionName)
         return buildViewData(
             appId = app.appId,
@@ -207,7 +197,6 @@ class DefaultAppManager(
     override suspend fun getDownloadManageApps(): List<AppViewData> {
         val homeApps = repository.getHomeApps().associateBy { it.appId }
         val installedApps = loadInstalledApps().associateBy { it.appId }
-        installedApps.forEach { (appId, app) -> stateCenter.syncInstalled(appId, app.versionName, app.versionCode) }
         val stateMap = stateCenter.observeAll().value
         val appIds = stateMap.filterValues { state ->
             state.downloadStatus != DownloadStatus.IDLE ||
@@ -382,16 +371,13 @@ class DefaultAppManager(
     override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> {
         val homeApps = repository.getHomeApps().associateBy { it.appId }
         val installedApps = loadInstalledApps().associateBy { it.appId }
-        syncInstalledAndUpgradeStates(installedApps.values)
+        syncUpgradeAvailabilities(installedApps.values)
         return buildUpgradeTasks(homeApps, installedApps)
     }
 
-    /** 把已装版本与升级可用性同步进状态中心，供任务列表与统计快照保持一致口径。 */
-    private suspend fun syncInstalledAndUpgradeStates(installedApps: Collection<InstalledApp>) {
-        installedApps.forEach { installed ->
-            stateCenter.syncInstalled(installed.appId, installed.versionName, installed.versionCode)
-            syncUpgradeAvailability(installed.appId, installed.versionName)
-        }
+    /** 把已装应用的升级可用性同步进状态中心；已装版本本身已由 [loadInstalledApps] 同步，不再重复写入。 */
+    private suspend fun syncUpgradeAvailabilities(installedApps: Collection<InstalledApp>) {
+        installedApps.forEach { syncUpgradeAvailability(it.appId, it.versionName) }
     }
 
     /** 基于已加载的目录与已装应用构建升级任务列表，供单页查询与统计快照复用。 */
@@ -441,7 +427,7 @@ class DefaultAppManager(
         val homeApps = repository.getHomeApps().associateBy { it.appId }
         val installedApps = loadInstalledApps().associateBy { it.appId }
         val sessionsByAppId = installSessionStore.getLatestByAppId(stateCenter.observeAll().value.keys)
-        syncInstalledAndUpgradeStates(installedApps.values)
+        syncUpgradeAvailabilities(installedApps.values)
         return TaskCenterStatsSnapshot(
             downloadStats = buildTaskStats(buildDownloadTasks(homeApps).map { it.overallStatus }),
             installStats = buildTaskStats(buildInstallTasks(homeApps, installedApps, sessionsByAppId).map { it.overallStatus }),
