@@ -17,6 +17,7 @@ object InstallerText {
     const val FAILURE_INSTALLED_VERSION_MISMATCH = "系统安装结果版本不一致"
     const val FAILURE_INSTALLED_SIGNER_MISMATCH = "系统安装结果签名证书不一致"
     const val FAILURE_POLICY_BLOCKED = "安装受限"
+    const val FAILURE_PERMISSION_REQUIRED = "请先允许安装未知应用"
     const val FAILURE_SESSION_CREATE_FAILED = "安装会话创建失败"
     const val FAILURE_SESSION_WRITE_FAILED = "安装包写入失败"
     const val FAILURE_SESSION_COMMIT_FAILED = "安装会话提交失败"
@@ -29,7 +30,6 @@ object InstallerText {
     const val SESSION_PENDING_USER_ACTION = "安装会话等待系统确认"
     const val SESSION_PENDING_USER_ACTION_MISSING_INTENT = "安装会话需要系统确认，但确认入口不可用"
     const val SESSION_INTERRUPTED_RECOVERABLE = "安装会话在上次退出时中断，可重试安装"
-    const val SESSION_NOT_SUPPORTED = "当前环境不支持系统安装会话"
 
     /** 失败状态统一前缀。 */
     const val STATUS_FAILED_PREFIX = "FAILED_"

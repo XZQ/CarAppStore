@@ -25,7 +25,7 @@ data class InstallRequest(
 
 enum class InstallFailureCode(val displayText: String) {
     /** 未授予安装未知应用权限。 */
-    PERMISSION_REQUIRED("请先允许安装未知应用"),
+    PERMISSION_REQUIRED(InstallerText.FAILURE_PERMISSION_REQUIRED),
 
     /** 安装前发现 APK 文件不存在。 */
     APK_MISSING(InstallerText.FAILURE_APK_MISSING),

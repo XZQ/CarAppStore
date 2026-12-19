@@ -100,7 +100,7 @@ class SystemPackageInstallerSessionAdapter(
         onPendingUserAction: suspend (message: String, confirmationIntent: Intent) -> Unit,
     ): InstallCommitResult {
         if (!supportsRealSession()) {
-            return InstallCommitResult(success = false, message = InstallerText.SESSION_NOT_SUPPORTED, installedPackageName = null)
+            return InstallCommitResult(success = false, message = InstallerText.FAILURE_SESSION_NOT_SUPPORTED, installedPackageName = null)
         }
         val resultAction = ACTION_INSTALL_COMMIT_PREFIX + sessionId + "." + System.currentTimeMillis()
 
