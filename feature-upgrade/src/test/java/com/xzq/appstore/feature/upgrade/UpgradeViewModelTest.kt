@@ -61,6 +61,27 @@ class UpgradeViewModelTest {
     }
 
     @Test
+    fun `onRetryFailed 只重试失败项，不会顺带启动尚未开始的升级`() = runTest {
+        val failedTask = TEST_UPGRADE_TASK.copy(
+            appId = "demo.failed.upgrade",
+            name = "Failed Upgrade",
+            stateText = "升级失败",
+            statusTone = StatusTone.ERROR,
+            overallStatus = TaskOverallStatus.FAILED,
+        )
+        val appManager = object : FakeAppManager() {
+            override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = listOf(failedTask, TEST_UPGRADE_TASK)
+        }
+        val upgradeManager = RecordingUpgradeManager()
+        val viewModel = UpgradeViewModel(appManager = appManager, stateCenter = DefaultStateCenter(), upgradeManager = upgradeManager, ioDispatcher = mainDispatcherRule.dispatcher)
+
+        viewModel.onRetryFailed()
+        advanceUntilIdle()
+
+        assertEquals("按钮文案是「重试失败项」，不能把可用升级也一并启动", listOf(failedTask.appId), upgradeManager.startedUpgradeAppIds)
+    }
+
+    @Test
     fun `onPrimaryClick 为打开动作时会打开应用`() = runTest {
         val appManager = FakeAppManager()
         val upgradeManager = RecordingUpgradeManager()
@@ -176,8 +197,12 @@ class UpgradeViewModelTest {
         /** 最近一次发起升级的应用。 */
         var startedUpgradeAppId: String? = null
 
+        /** 依次发起过升级的应用。 */
+        val startedUpgradeAppIds = mutableListOf<String>()
+
         override suspend fun startUpgrade(appId: String) {
             startedUpgradeAppId = appId
+            startedUpgradeAppIds += appId
         }
 
         override suspend fun checkUpgrade(appId: String): Boolean = true

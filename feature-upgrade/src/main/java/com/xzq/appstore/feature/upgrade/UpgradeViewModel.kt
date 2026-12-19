@@ -61,13 +61,11 @@ class UpgradeViewModel(
         }
     }
 
-    /** 重试失败升级任务。 */
+    /** 重试失败升级任务；只覆盖失败态，未开始的可用升级由「批量开始升级」负责。 */
     fun onRetryFailed() {
         launchOperation {
             withContext(ioDispatcher) {
-                val failed = appManager.getUpgradeTasks().filter {
-                    it.overallStatus == TaskOverallStatus.FAILED || it.primaryAction == PrimaryAction.UPGRADE
-                }
+                val failed = appManager.getUpgradeTasks().filter { it.overallStatus == TaskOverallStatus.FAILED }
                 failed.forEach { task ->
                     primaryActionExecutor.execute(task.appId, task.primaryAction, task.packageName)
                 }
