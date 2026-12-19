@@ -98,7 +98,7 @@ class InstallCenterViewModel(
         }
     }
 
-    /** 批量重试当前筛选范围内的失败安装任务。 */
+    /** 批量重试可重试的失败安装任务：只受会话筛选影响，与失败面板的计数口径一致，不按状态筛选收窄。 */
     fun onRetryFailed() {
         launchOperation {
             withContext(ioDispatcher) {
