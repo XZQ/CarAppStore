@@ -352,8 +352,9 @@ class AppLocalDataSource(
                 recentlyOpenedPackages.clear()
                 recentlyOpenedPackages.addAll(parsedRecent)
             }.onFailure {
-                // legacy 仅是兼容镜像（facade 为权威），解析失败不阻断启动，但必须留下诊断。
-                logger.w("AppLocalDataSource", "Unable to load legacy local store; falling back to facade", it)
+                // legacy 仅是兼容镜像（facade 为权威），解析失败不阻断启动，但必须留下诊断：
+                // 任务、设置与产物引用会回退到 facade；已安装应用镜像只读 legacy，本次进程内从空开始。
+                logger.w("AppLocalDataSource", "Unable to load legacy local store; facade-backed sections fall back to the structured store, installed mirror starts empty", it)
             }
         }
     }
