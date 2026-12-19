@@ -39,8 +39,4 @@ data class AppViewData(
     val category: String = "",
     val editorialTag: String = "",
     val rating: Double? = null,
-) {
-    /** 当前客户端是否能直接下载并安装该应用。 */
-    val currentPlatformSupported: Boolean
-        get() = currentPlatform in supportedPlatforms
-}
+)
