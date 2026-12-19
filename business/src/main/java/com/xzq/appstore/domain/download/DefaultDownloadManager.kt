@@ -566,7 +566,6 @@ class DefaultDownloadManager(
         attempt = prepared.retryCount,
         eTag = prepared.eTag,
         lastModified = prepared.lastModified,
-        supportsRange = prepared.supportsRange,
         checksumType = detail.checksumType,
         checksumValue = detail.checksumValue,
         sourcePolicy = detail.sourcePolicy,
@@ -593,7 +592,6 @@ class DefaultDownloadManager(
                     totalBytes = event.meta.contentLength.takeIf { it > 0L } ?: prepared.totalBytes,
                     eTag = event.meta.eTag,
                     lastModified = event.meta.lastModified,
-                    supportsRange = event.meta.supportsRange,
                     updatedAt = System.currentTimeMillis(),
                 ) ?: prepared
                 saveRecord(updated)
@@ -1014,10 +1012,8 @@ class DefaultDownloadManager(
         tempDirPath = null,
         eTag = null,
         lastModified = null,
-        supportsRange = false,
         checksumType = detail.checksumType,
         checksumValue = detail.checksumValue,
-        segmentCount = 1,
         createdAt = now,
         updatedAt = now,
     )

@@ -36,14 +36,10 @@ data class DownloadTaskRecord(
     val eTag: String? = null,
     /** 用于探测远端文件变化的缓存 Last-Modified。 */
     val lastModified: String? = null,
-    /** 远端是否支持 Range 请求。 */
-    val supportsRange: Boolean = false,
     /** 最终校验时使用的可选校验算法。 */
     val checksumType: String? = null,
     /** 最终校验时使用的可选校验值。 */
     val checksumValue: String? = null,
-    /** 任务计划拆分的分片数量。 */
-    val segmentCount: Int = 1,
     /** 任务创建时间戳。 */
     val createdAt: Long,
     /** 最后更新时间戳。 */

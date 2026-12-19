@@ -92,8 +92,6 @@ data class DownloadRequest(
     val eTag: String? = null,
     /** 用于探测远端文件变化的缓存 Last-Modified。 */
     val lastModified: String? = null,
-    /** 上一次探测结果是否表明支持 Range 请求。 */
-    val supportsRange: Boolean = false,
     /** 文件校验时使用的可选算法。 */
     val checksumType: String? = null,
     /** 文件校验时使用的可选期望值。 */
@@ -197,7 +195,5 @@ sealed class DownloadEvent {
         val code: DownloadFailureCode,
         /** 展示给用户的失败详情。 */
         val message: String,
-        /** 当前失败是否适合继续重试。 */
-        val retryable: Boolean = code.retryable,
     ) : DownloadEvent()
 }

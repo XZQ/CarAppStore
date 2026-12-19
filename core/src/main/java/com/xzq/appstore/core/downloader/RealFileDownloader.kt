@@ -200,7 +200,6 @@ class RealFileDownloader(
                 DownloadEvent.Failed(
                     code = failure.code ?: DownloadFailureCode.UNKNOWN,
                     message = failure.message ?: (failure.code?.displayText ?: DownloaderText.UNKNOWN_DOWNLOAD_FAILURE),
-                    retryable = failure.code?.retryable ?: true,
                 ),
             )
             return true
@@ -249,7 +248,7 @@ class RealFileDownloader(
             (store.readSegments(request.taskId).isNotEmpty() && previousMeta != null &&
                 remoteIdentityChanged(previousMeta.eTag, previousMeta.lastModified, previousMeta.contentLength, meta))) {
             store.clearSegments(request.taskId)
-            onEvent(DownloadEvent.Failed(DownloadFailureCode.REMOTE_FILE_CHANGED, DownloaderText.REMOTE_FILE_CHANGED_REDOWNLOAD, false))
+            onEvent(DownloadEvent.Failed(DownloadFailureCode.REMOTE_FILE_CHANGED, DownloaderText.REMOTE_FILE_CHANGED_REDOWNLOAD))
             return null
         }
         if (store.readSegments(request.taskId).isNotEmpty() &&
@@ -364,7 +363,7 @@ class RealFileDownloader(
         if (mergeError != null) {
             // 合并失败留下的半成品不可信，删除以免被存在性复用误判为可用产物；保留诊断信息。
             finalFile.delete()
-            onEvent(DownloadEvent.Failed(DownloadFailureCode.MERGE_FAILED, mergeError, false))
+            onEvent(DownloadEvent.Failed(DownloadFailureCode.MERGE_FAILED, mergeError))
             return
         }
 
@@ -374,7 +373,7 @@ class RealFileDownloader(
         if (!verification.ok) {
             // 校验失败的产物同样删除：留着会让「已完成」的存在性复用反复指向同一份坏文件。
             finalFile.delete()
-            onEvent(DownloadEvent.Failed(verification.code, verification.message, verification.code.retryable))
+            onEvent(DownloadEvent.Failed(verification.code, verification.message))
             return
         }
 

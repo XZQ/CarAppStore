@@ -66,10 +66,8 @@ class JsonBackedLocalStoreFacade(
                 put("tempDirPath", entity.tempDirPath)
                 put("eTag", entity.eTag)
                 put("lastModified", entity.lastModified)
-                put("supportsRange", entity.supportsRange)
                 put("checksumType", entity.checksumType)
                 put("checksumValue", entity.checksumValue)
-                put("segmentCount", entity.segmentCount)
                 put("createdAt", entity.createdAt)
                 put("updatedAt", entity.updatedAt)
             })
@@ -220,10 +218,8 @@ class JsonBackedLocalStoreFacade(
             tempDirPath = optString("tempDirPath").ifBlank { null },
             eTag = optString("eTag").ifBlank { null },
             lastModified = optString("lastModified").ifBlank { null },
-            supportsRange = optBoolean("supportsRange"),
             checksumType = optString("checksumType").ifBlank { null },
             checksumValue = optString("checksumValue").ifBlank { null },
-            segmentCount = optInt("segmentCount", 1),
             createdAt = optLong("createdAt"),
             updatedAt = optLong("updatedAt"),
         )

@@ -274,10 +274,8 @@ class AppLocalDataSource(
                 tempDirPath = item.optString("tempDirPath").ifBlank { null },
                 eTag = item.optString("eTag").ifBlank { null },
                 lastModified = item.optString("lastModified").ifBlank { null },
-                supportsRange = item.optBoolean("supportsRange", false),
                 checksumType = item.optString("checksumType").ifBlank { null },
                 checksumValue = item.optString("checksumValue").ifBlank { null },
-                segmentCount = item.optInt("segmentCount", DEFAULT_SEGMENT_COUNT).coerceAtLeast(DEFAULT_SEGMENT_COUNT),
                 createdAt = item.optLong("createdAt", item.optLong("updatedAt")),
                 updatedAt = item.optLong("updatedAt"),
             )
@@ -397,10 +395,8 @@ class AppLocalDataSource(
                     put("tempDirPath", task.tempDirPath)
                     put("eTag", task.eTag)
                     put("lastModified", task.lastModified)
-                    put("supportsRange", task.supportsRange)
                     put("checksumType", task.checksumType)
                     put("checksumValue", task.checksumValue)
-                    put("segmentCount", task.segmentCount)
                     put("createdAt", task.createdAt)
                     put("updatedAt", task.updatedAt)
                 },
@@ -516,7 +512,6 @@ class AppLocalDataSource(
         const val LEGACY_TEMP_FILE_SUFFIX = ".tmp"
 
         /** 默认下载分片数量。 */
-        const val DEFAULT_SEGMENT_COUNT = 1
 
         const val MAX_RECENTLY_OPENED_PACKAGES = 6
     }

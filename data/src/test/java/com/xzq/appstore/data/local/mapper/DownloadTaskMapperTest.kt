@@ -26,10 +26,8 @@ class DownloadTaskMapperTest {
         tempDirPath = "/data/tmp/segments",
         eTag = "\"abc123\"",
         lastModified = "Wed, 01 Jan 2025 00:00:00 GMT",
-        supportsRange = true,
         checksumType = "SHA-256",
         checksumValue = "deadbeef",
-        segmentCount = 4,
         createdAt = 1000L,
         updatedAt = 2000L,
     )
@@ -50,10 +48,8 @@ class DownloadTaskMapperTest {
         tempDirPath = "/data/tmp/segments",
         eTag = "\"abc123\"",
         lastModified = "Wed, 01 Jan 2025 00:00:00 GMT",
-        supportsRange = true,
         checksumType = "SHA-256",
         checksumValue = "deadbeef",
-        segmentCount = 4,
         createdAt = 1000L,
         updatedAt = 2000L,
     )
@@ -80,10 +76,8 @@ class DownloadTaskMapperTest {
         assertEquals(record.tempDirPath, entity.tempDirPath)
         assertEquals(record.eTag, entity.eTag)
         assertEquals(record.lastModified, entity.lastModified)
-        assertEquals(record.supportsRange, entity.supportsRange)
         assertEquals(record.checksumType, entity.checksumType)
         assertEquals(record.checksumValue, entity.checksumValue)
-        assertEquals(record.segmentCount, entity.segmentCount)
         assertEquals(record.createdAt, entity.createdAt)
         assertEquals(record.updatedAt, entity.updatedAt)
     }
@@ -110,10 +104,8 @@ class DownloadTaskMapperTest {
         assertEquals(entity.tempDirPath, record.tempDirPath)
         assertEquals(entity.eTag, record.eTag)
         assertEquals(entity.lastModified, record.lastModified)
-        assertEquals(entity.supportsRange, record.supportsRange)
         assertEquals(entity.checksumType, record.checksumType)
         assertEquals(entity.checksumValue, record.checksumValue)
-        assertEquals(entity.segmentCount, record.segmentCount)
         assertEquals(entity.createdAt, record.createdAt)
         assertEquals(entity.updatedAt, record.updatedAt)
     }

@@ -568,10 +568,8 @@ class DefaultDownloadManagerTest {
         tempDirPath = null,
         eTag = null,
         lastModified = null,
-        supportsRange = true,
         checksumType = null,
         checksumValue = null,
-        segmentCount = 2,
         createdAt = 1L,
         updatedAt = 1L,
     )

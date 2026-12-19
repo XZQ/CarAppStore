@@ -22,10 +22,8 @@ object DownloadTaskMapper {
         tempDirPath = record.tempDirPath,
         eTag = record.eTag,
         lastModified = record.lastModified,
-        supportsRange = record.supportsRange,
         checksumType = record.checksumType,
         checksumValue = record.checksumValue,
-        segmentCount = record.segmentCount,
         createdAt = record.createdAt,
         updatedAt = record.updatedAt,
     )
@@ -47,10 +45,8 @@ object DownloadTaskMapper {
         tempDirPath = entity.tempDirPath,
         eTag = entity.eTag,
         lastModified = entity.lastModified,
-        supportsRange = entity.supportsRange,
         checksumType = entity.checksumType,
         checksumValue = entity.checksumValue,
-        segmentCount = entity.segmentCount,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
     )
