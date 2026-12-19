@@ -11,6 +11,7 @@ import android.widget.Toast
 import com.xzq.appstore.common.R
 import com.xzq.appstore.common.base.BaseFragment
 import com.xzq.appstore.common.grayscale.GrayscaleHeaderStore
+import com.xzq.appstore.data.BuildConfig
 import com.xzq.appstore.data.downloadenv.DownloadEnvironment
 import com.xzq.appstore.data.downloadenv.DownloadEnvironmentConfig
 import com.xzq.appstore.data.downloadenv.DownloadEnvironmentEntry
@@ -96,9 +97,6 @@ class DeveloperSettingsFragment : BaseFragment() {
     private fun buildProductionReadinessText(config: DownloadEnvironmentConfig): String {
         val items = mutableListOf<String>()
         val catalogEndpointUrl = config.catalogEndpointUrl
-        val catalogHasAuthentication = config.catalogRequestHeaders.keys.any {
-            it != "X-Client-Channel" && it != "X-Client-Platform"
-        }
         if (config.environment != DownloadEnvironment.PROD) {
             items += getString(R.string.ui_debug_production_issue_not_prod)
         }
@@ -112,17 +110,19 @@ class DeveloperSettingsFragment : BaseFragment() {
         } else if (!config.downloadBaseUrl.startsWith("https://", ignoreCase = true)) {
             items += getString(R.string.ui_debug_production_issue_cdn_https)
         }
-        if (config.environment == DownloadEnvironment.PROD && !catalogHasAuthentication) {
+        // 与根 build.gradle.kts 的 verifyProductionConfig 同一口径：固定鉴权头已废弃，目录鉴权只能是 PUBLIC 或 RUNTIME。
+        val catalogAuthMode = BuildConfig.CARAPPSTORE_CATALOG_AUTH_MODE.trim().uppercase()
+        if (config.environment == DownloadEnvironment.PROD && catalogAuthMode !in SUPPORTED_CATALOG_AUTH_MODES) {
             items += getString(R.string.ui_debug_production_issue_catalog_auth)
         }
         if (config.environment == DownloadEnvironment.PROD && config.allowMockSource) {
             items += getString(R.string.ui_debug_production_issue_mock)
         }
         return if (items.isEmpty()) {
-            val cdnAuthentication = if (config.downloadRequestHeaders.isEmpty()) {
-                getString(R.string.ui_debug_production_cdn_signed_url)
+            val cdnAuthentication = if (config.runtimeDownloadAuthentication) {
+                getString(R.string.ui_debug_production_cdn_runtime)
             } else {
-                getString(R.string.ui_debug_production_cdn_header)
+                getString(R.string.ui_debug_production_cdn_signed_url)
             }
             getString(R.string.ui_debug_production_ready_format, cdnAuthentication)
         } else {
@@ -310,6 +310,9 @@ class DeveloperSettingsFragment : BaseFragment() {
     companion object {
         private const val EVENT_LOG_FILE_NAME = "event_log.tsv"
         private const val BYTES_PER_KB = 1024L
+
+        /** 生产目录允许的鉴权模式，与 verifyProductionConfig 保持一致。 */
+        private val SUPPORTED_CATALOG_AUTH_MODES = setOf("PUBLIC", "RUNTIME")
 
         /** 创建开发设置页实例。 */
         fun newInstance(): DeveloperSettingsFragment = DeveloperSettingsFragment()

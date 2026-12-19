@@ -154,10 +154,10 @@
     <string name="ui_debug_production_issue_catalog_https">生产目录接口必须使用 HTTPS。</string>
     <string name="ui_debug_production_issue_cdn_missing">APK CDN 基地址尚未配置。</string>
     <string name="ui_debug_production_issue_cdn_https">生产 APK CDN 必须使用 HTTPS。</string>
-    <string name="ui_debug_production_issue_catalog_auth">生产目录未配置鉴权请求头。</string>
+    <string name="ui_debug_production_issue_catalog_auth">生产目录未显式选择 PUBLIC 或 RUNTIME 鉴权模式。</string>
     <string name="ui_debug_production_issue_mock">生产环境不应允许模拟下载源。</string>
-    <string name="ui_debug_production_cdn_signed_url">CDN 使用目录下发签名 URL；若协议要求固定请求头，请改用 HEADER 模式。</string>
-    <string name="ui_debug_production_cdn_header">CDN 固定鉴权头已配置。</string>
+    <string name="ui_debug_production_cdn_signed_url">CDN 使用目录下发的短时签名 URL；若协议要求运行时凭证，请改用 RUNTIME 鉴权模式构建。</string>
+    <string name="ui_debug_production_cdn_runtime">CDN 使用运行时短期凭证；完整发布前仍须完成令牌签发与刷新接入。</string>
     <string name="ui_debug_production_ready_format">运行时生产端点自检通过；%1$s 完整发布仍须执行 Gradle 生产配置门禁和 Android 设备矩阵回归。</string>
     <string name="ui_debug_production_issues_format">生产配置自检：\n%1$s</string>
     <string name="ui_debug_cache_management">缓存管理</string>
