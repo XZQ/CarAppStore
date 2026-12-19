@@ -472,7 +472,7 @@ class MainActivity : AppCompatActivity(), MainNavigator {
         appServices.eventTracker.track("page_view_${title.toEventToken()}")
     }
 
-    private fun String.toEventToken(): String = trim().replace(Regex("\\s+"), "_").ifBlank { "unknown" }
+    private fun String.toEventToken(): String = trim().replace(EVENT_WHITESPACE, "_").ifBlank { "unknown" }
 
     /**
      * 统一处理导航按钮选中态。
@@ -517,6 +517,9 @@ class MainActivity : AppCompatActivity(), MainNavigator {
     private companion object {
         /** 任务摘要刷新采样周期（毫秒），与下载进度节流同量级。 */
         const val TASK_SUMMARY_SAMPLE_MS = 500L
+
+        /** 页面曝光事件名里的空白分隔符；每次导航都会用到，预编译而不是逐次构建。 */
+        val EVENT_WHITESPACE = Regex("\\s+")
 
         /** 一级页面与详情页的导航标识，用于同页去重。 */
         const val TAG_HOME = "home"
