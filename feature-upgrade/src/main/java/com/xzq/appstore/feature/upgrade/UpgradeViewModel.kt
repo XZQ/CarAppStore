@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.xzq.appstore.common.base.BaseViewModel
 import com.xzq.appstore.core.tracker.EventTracker
 import com.xzq.appstore.data.model.TaskCenterFilter
+import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.UpgradeCenterControlsUiState
 import com.xzq.appstore.data.model.UpgradeTaskViewData
 import com.xzq.appstore.domain.action.AppPrimaryActionExecutor
@@ -122,7 +123,9 @@ class UpgradeViewModel(
                     tasks = visible,
                     availableCount = allTasks.size,
                     failedCount = failedCount,
-                    stats = appManager.getUpgradeTaskStats(),
+                    // 与 AppManager 统计口径一致，直接基于本次已加载列表计算，
+                    // 避免为了一份统计再做一次目录 + 已装应用 + 升级信息的全量查询。
+                    stats = buildTaskStats(allTasks),
                     selectedFilter = selectedFilter,
                     batchRunnableCount = runnableCount,
                     showFailurePanel = failedCount > 0,
@@ -139,6 +142,14 @@ class UpgradeViewModel(
             _uiState.value = UpgradeUiState(selectedFilter = selectedFilter, screenState = UpgradeScreenState.Error(throwable.message.orEmpty()))
         }
     }
+
+    /** 与 AppManager 统计口径一致，直接基于本次已加载列表计算。 */
+    private fun buildTaskStats(tasks: List<UpgradeTaskViewData>): TaskCenterStats = TaskCenterStats(
+        activeCount = tasks.count { it.overallStatus == TaskOverallStatus.ACTIVE },
+        pendingCount = tasks.count { it.overallStatus == TaskOverallStatus.PENDING },
+        failedCount = tasks.count { it.overallStatus == TaskOverallStatus.FAILED },
+        completedCount = tasks.count { it.overallStatus == TaskOverallStatus.COMPLETED },
+    )
 
     /** 操作异常反馈到页面，取消继续传播，后续重试仍可执行。 */
     private fun launchOperation(operation: suspend () -> Unit) {

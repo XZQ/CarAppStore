@@ -43,6 +43,8 @@ class UpgradeViewModelTest {
 
         assertEquals(UpgradeScreenState.Content, viewModel.uiState.value.screenState)
         assertEquals(2, viewModel.uiState.value.availableCount)
+        // 头部统计直接由本次已加载的列表得出，不再触发第二次全量聚合。
+        assertEquals(TaskCenterStats(pendingCount = 1, completedCount = 1), viewModel.uiState.value.stats)
     }
 
     @Test
@@ -156,7 +158,7 @@ class UpgradeViewModelTest {
 
         override suspend fun getInstallTaskStats(): TaskCenterStats = TaskCenterStats()
 
-        override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats(activeCount = 1, completedCount = 1)
+        override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats()
 
         override fun getPolicyPrompt(): String = ""
 

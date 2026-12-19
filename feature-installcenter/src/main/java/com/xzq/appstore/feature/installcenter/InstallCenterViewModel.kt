@@ -8,6 +8,8 @@ import com.xzq.appstore.data.model.InstallCenterControlsUiState
 import com.xzq.appstore.data.model.InstallSessionFilter
 import com.xzq.appstore.data.model.SessionBucket
 import com.xzq.appstore.data.model.TaskCenterFilter
+import com.xzq.appstore.data.model.TaskCenterStats
+import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.domain.action.AppPrimaryActionExecutor
 import com.xzq.appstore.domain.appmanager.AppManager
 import com.xzq.appstore.domain.install.InstallManager
@@ -157,6 +159,14 @@ class InstallCenterViewModel(
         )
     }
 
+    /** 与 AppManager 统计口径一致，直接基于本次已加载列表计算。 */
+    private fun buildTaskStats(tasks: List<InstallTaskViewData>): TaskCenterStats = TaskCenterStats(
+        activeCount = tasks.count { it.overallStatus == TaskOverallStatus.ACTIVE },
+        pendingCount = tasks.count { it.overallStatus == TaskOverallStatus.PENDING },
+        failedCount = tasks.count { it.overallStatus == TaskOverallStatus.FAILED },
+        completedCount = tasks.count { it.overallStatus == TaskOverallStatus.COMPLETED },
+    )
+
     /** 监听全局安装状态变化。
      * 进度事件高频触发，用周期采样限频，保证持续下载期间安装任务仍会刷新。 */
     private fun observeStateChanges() {
@@ -187,7 +197,9 @@ class InstallCenterViewModel(
                     tasks = visible,
                     allTaskCount = allTasks.size,
                     failedCount = summary.failedCount,
-                    stats = appManager.getInstallTaskStats(),
+                    // 与 AppManager 统计口径一致，直接基于本次已加载列表计算，
+                    // 避免为了一份统计再做一次目录 + 已装应用 + 会话的全量查询。
+                    stats = buildTaskStats(allTasks),
                     selectedFilter = selectedFilter,
                     selectedSessionFilter = selectedSessionFilter,
                     batchRunnableCount = summary.runnableCount,

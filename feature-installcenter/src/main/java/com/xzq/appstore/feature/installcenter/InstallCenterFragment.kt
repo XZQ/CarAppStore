@@ -76,6 +76,8 @@ class InstallCenterFragment : BaseTaskCenterFragment() {
             ),
         )
         bindEmptyHandlers(emptyPanelBinding = binding.emptyPanel, onPrimary = navigator::openDownloadManager, onSecondary = viewModel::onClearFailed)
+        // 失败面板按钮不随状态变化，视图创建时一次性绑定，避免每次状态排放重复设置 listener。
+        bindFailureHandlers(failureBinding = binding.failurePanel, onPrimary = viewModel::onRetryFailed, onSecondary = viewModel::onClearFailed)
 
         setupListBlock(binding.installTaskBlock, adapter, getString(R.string.screen_install_tasks))
         bindActionHandlers(
@@ -182,7 +184,6 @@ class InstallCenterFragment : BaseTaskCenterFragment() {
                     showPanel = showChrome && state.showFailurePanel,
                 ),
             )
-            bindFailureHandlers(failureBinding = binding.failurePanel, onPrimary = viewModel::onRetryFailed, onSecondary = viewModel::onClearFailed)
 
             // 弱网横幅跟随错误态展示；权限引导在有待安装任务时提示开启未知来源权限。
             bindWeakNetPanel(

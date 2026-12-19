@@ -71,6 +71,8 @@ class UpgradeFragment : BaseTaskCenterFragment() {
             }
         }
         bindEmptyHandlers(emptyPanelBinding = binding.emptyPanel, onPrimary = navigator::openHome, onSecondary = navigator::openMyApps)
+        // 失败面板按钮不随状态变化，视图创建时一次性绑定，避免每次状态排放重复设置 listener。
+        bindFailureHandlers(failureBinding = binding.failurePanel, onPrimary = viewModel::onRetryFailed, onSecondary = viewModel::onStartAllRunnable)
 
         setupListBlock(binding.upgradeTaskBlock, adapter, getString(R.string.screen_upgrade_tasks))
         bindActionHandlers(
@@ -155,7 +157,6 @@ class UpgradeFragment : BaseTaskCenterFragment() {
                     showSecondary = state.batchRunnableCount > 0,
                 ),
             )
-            bindFailureHandlers(failureBinding = binding.failurePanel, onPrimary = viewModel::onRetryFailed, onSecondary = viewModel::onStartAllRunnable)
 
             // 弱网横幅跟随错误态展示；权限引导在可批量升级时提示开启未知来源权限。
             bindWeakNetPanel(

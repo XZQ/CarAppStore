@@ -53,6 +53,8 @@ class InstallCenterViewModelTest {
 
         assertEquals(InstallCenterScreenState.Content, viewModel.uiState.value.screenState)
         assertEquals(1, viewModel.uiState.value.tasks.size)
+        // 头部统计直接由本次已加载的列表得出，不再触发第二次全量聚合。
+        assertEquals(TaskCenterStats(failedCount = 1), viewModel.uiState.value.stats)
     }
 
     @Test
@@ -166,7 +168,7 @@ class InstallCenterViewModelTest {
 
         override suspend fun getDownloadTaskStats(): TaskCenterStats = TaskCenterStats()
 
-        override suspend fun getInstallTaskStats(): TaskCenterStats = TaskCenterStats(failedCount = 1)
+        override suspend fun getInstallTaskStats(): TaskCenterStats = TaskCenterStats()
 
         override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats()
 
