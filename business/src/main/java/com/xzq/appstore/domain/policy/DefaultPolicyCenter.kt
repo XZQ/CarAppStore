@@ -1,6 +1,5 @@
 package com.xzq.appstore.domain.policy
 
-import com.xzq.appstore.core.logger.AppLogger
 import com.xzq.appstore.core.policy.PolicyRuntimeSignalProvider
 import com.xzq.appstore.core.policy.StorageInfoProvider
 import com.xzq.appstore.core.policy.StorageBudget
@@ -24,8 +23,6 @@ class DefaultPolicyCenter(
     private val localDataSource: AppLocalDataSource,
     /** 提供系统/OEM 的实时策略信号。 */
     runtimeSignalProvider: PolicyRuntimeSignalProvider,
-    /** 用于记录系统策略监听过程中的异常。 */
-    private val logger: AppLogger = AppLogger(),
 ) : PolicyCenter {
     /** 策略中心内部协程作用域。 */
     private val policyScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -98,10 +95,10 @@ class DefaultPolicyCenter(
         policyScope.cancel()
     }
 
-    /** 观察当前持久化策略配置。 */
+    /** 观察当前生效（手动设置与系统信号合并后）的策略配置。 */
     override fun observeSettings(): StateFlow<PolicySettings> = settingsFlow
 
-    /** 读取当前持久化的策略配置。 */
+    /** 读取当前生效（手动设置与系统信号合并后）的策略配置。 */
     override fun getSettings(): PolicySettings = settingsFlow.value
 
     /** 读取当前持久化的手动策略配置。 */
@@ -119,9 +116,5 @@ class DefaultPolicyCenter(
             localDataSource.savePolicySettings(next)
             storedSettingsFlow.value = next
         }
-    }
-
-    companion object {
-        private const val TAG = "DefaultPolicyCenter"
     }
 }

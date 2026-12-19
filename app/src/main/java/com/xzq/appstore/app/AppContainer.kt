@@ -194,7 +194,7 @@ class AppContainer(context: Context) : AppServices {
 
     /** 全局策略中心。 */
     private val policyCenterDelegate = lazy {
-        DefaultPolicyCenter(storageInfoProvider, localDataSource, runtimeSignalProvider, logger)
+        DefaultPolicyCenter(storageInfoProvider, localDataSource, runtimeSignalProvider)
     }
     override val policyCenter: PolicyCenter by policyCenterDelegate
 
