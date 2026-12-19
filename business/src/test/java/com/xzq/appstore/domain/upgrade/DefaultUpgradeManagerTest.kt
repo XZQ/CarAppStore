@@ -121,6 +121,30 @@ class DefaultUpgradeManagerTest {
     }
 
     @Test
+    fun `安装器在进入会话前被策略拦截时升级按策略拦截收敛并保留原因`() = runBlocking {
+        stateCenter.syncInstalled(TEST_APP_ID, "1.0.0", 1L)
+        val policyCenter = object : AllowAllPolicyCenter() {
+            var canInstallCalls = 0
+            override fun canInstall(appId: String): PolicyResult {
+                canInstallCalls += 1
+                // 第 1 次是升级编排进入安装前的校验，第 2 次是安装器自己的校验：只有后者被拦截，
+                // 模拟两次校验之间车况刚好变化。
+                return if (canInstallCalls == 2) PolicyResult(false, "当前非驻车状态") else PolicyResult(true)
+            }
+        }
+        val manager = createManager(policyCenter = policyCenter, packageInstaller = object : PackageInstaller {
+            override suspend fun install(request: InstallRequest, onEvent: suspend (InstallEvent) -> Unit) = Unit
+        }, pollIntervalMs = 1L)
+
+        manager.startUpgrade(TEST_APP_ID)
+
+        val state = stateCenter.snapshot(TEST_APP_ID)
+        assertEquals(UpgradeStatus.FAILED, state.upgradeStatus)
+        assertEquals("POLICY_BLOCKED", state.errorCode)
+        assertEquals("安装受限：当前非驻车状态", state.errorMessage)
+    }
+
+    @Test
     fun `duplicate cached upgrade does not treat the old installed version as success`() = runBlocking {
         stateCenter.syncInstalled(TEST_APP_ID, "1.0.0", 1L)
         repository.saveApk(TEST_APP_ID, File(workDir, "cached.apk").apply { writeBytes(byteArrayOf(1)) }.absolutePath)
