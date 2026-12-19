@@ -49,12 +49,29 @@ function Import-ProductionEnvironment {
     Write-Host "Loaded production configuration keys from $Path (values redacted)."
 }
 
+function Resolve-JavaExecutable {
+    # gradlew.bat 按 JAVA_HOME 定位 Java，这里保持同一口径；PATH 未暴露 java 时不应误报不可用。
+    $javaHome = $env:JAVA_HOME
+    if ($javaHome) {
+        $candidate = Join-Path (Join-Path $javaHome 'bin') 'java.exe'
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            return $candidate
+        }
+    }
+    return 'java'
+}
+
 function Assert-JavaSupportedByGradle {
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        $versionOutput = (& java -version 2>&1 | Out-String)
+        $javaExecutable = Resolve-JavaExecutable
+        $versionOutput = (& $javaExecutable -version 2>&1 | Out-String)
         $javaExitCode = $LASTEXITCODE
+    }
+    catch {
+        # 找不到可执行文件时 PowerShell 直接抛 CommandNotFound，需转成带修复指引的提示。
+        throw 'Java is unavailable. Configure JAVA_HOME to JDK 21-24 (baseline: JDK 21).'
     }
     finally {
         $ErrorActionPreference = $previousErrorActionPreference
