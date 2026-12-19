@@ -61,13 +61,13 @@ class DownloadSourceResolverTest {
         assertEquals(DownloaderText.MOCK_ENABLED, decision.reason)
     }
 
-    /** MOCK 策略 + 环境禁用模拟 → 拒绝，而不是回退模拟产出假产物。 */
+    /** MOCK 策略 + 环境禁用模拟 → 拒绝，而不是回退模拟产出假产物；拒绝文案不能声称已回退。 */
     @Test
     fun testResolveMock_disabled_rejected() {
         val resolver = DownloadSourceResolver(DownloadSourceResolverConfig(allowDirectHttp = true, allowMockSource = false))
         val decision = resolver.resolve(DownloadSourcePolicy.MOCK, httpUrl)
         assertEquals(DownloadSourcePolicy.REJECTED, decision.policy)
-        assertEquals(DownloaderText.MOCK_DISABLED, decision.reason)
+        assertEquals(DownloaderText.SOURCE_REJECTED, decision.reason)
     }
 
     /** FALLBACK_SIMULATED 策略 → 直接返回回退模拟。 */
@@ -101,6 +101,7 @@ class DownloadSourceResolverTest {
         val resolver = DownloadSourceResolver(DownloadSourceResolverConfig(allowDirectHttp = false, allowMockSource = false))
         val decision = resolver.resolve(DownloadSourcePolicy.DIRECT_HTTP, httpsUrl)
         assertEquals(DownloadSourcePolicy.REJECTED, decision.policy)
+        assertEquals("拒绝原因会直接展示给用户，不得声称已回退模拟下载", DownloaderText.SOURCE_REJECTED, decision.reason)
     }
 
     /** 请求未声明策略时使用环境默认：生产默认 DIRECT_HTTP + 合法 URL 走真实下载。 */

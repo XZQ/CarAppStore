@@ -26,11 +26,11 @@ class DownloadSourceResolver(private val config: DownloadSourceResolverConfig) {
             }
 
             DownloadSourcePolicy.MOCK -> {
-                // mock 下载源由环境开关显式控制。
+                // mock 下载源由环境开关显式控制；环境禁用时直接拒绝，不保留任何模拟回退路径。
                 if (config.allowMockSource) {
                     DownloadSourceDecision(DownloadSourcePolicy.MOCK, DownloaderText.MOCK_ENABLED)
                 } else {
-                    simulatedOrRejected(DownloaderText.MOCK_DISABLED)
+                    DownloadSourceDecision(DownloadSourcePolicy.REJECTED, DownloaderText.SOURCE_REJECTED)
                 }
             }
 
@@ -50,6 +50,7 @@ class DownloadSourceResolver(private val config: DownloadSourceResolverConfig) {
         if (config.allowMockSource) {
             DownloadSourceDecision(DownloadSourcePolicy.FALLBACK_SIMULATED, reason)
         } else {
-            DownloadSourceDecision(DownloadSourcePolicy.REJECTED, reason)
+            // 拒绝原因会原样作为失败文案展示给用户；入参文案都写着「回退模拟下载」，这里不能沿用。
+            DownloadSourceDecision(DownloadSourcePolicy.REJECTED, DownloaderText.SOURCE_REJECTED)
         }
 }

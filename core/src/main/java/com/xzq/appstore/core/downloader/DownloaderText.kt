@@ -34,7 +34,6 @@ object DownloaderText {
     const val DIRECT_HTTP_ENABLED = "当前环境允许 DIRECT_HTTP"
     const val UNSUPPORTED_URL_PROTOCOL = "下载 URL 协议不受支持，回退模拟下载"
     const val MOCK_ENABLED = "当前环境允许 MOCK 下载源"
-    const val MOCK_DISABLED = "当前环境禁用 MOCK，回退模拟下载"
     const val FALLBACK_SIMULATED = "当前策略指定回退模拟下载"
     const val SOURCE_REJECTED = "当前环境不允许该下载源"
 
