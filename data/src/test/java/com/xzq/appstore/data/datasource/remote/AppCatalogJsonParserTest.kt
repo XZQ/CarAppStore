@@ -68,6 +68,19 @@ class AppCatalogJsonParserTest {
     }
 
     @Test
+    fun `评分文案按契约取前导数值，无法识别或超出范围视为未评分`() {
+        fun ratingOf(ratingText: String): Double? = AppCatalogJsonParser.parse(
+            TEST_CATALOG_JSON.replace("\"ratingText\": \"4.8 分\"", "\"ratingText\": \"$ratingText\""),
+        ).single().appInfo.rating
+
+        assertEquals(4.8, ratingOf("4.8 分") ?: -1.0, 0.0)
+        assertEquals(4.5, ratingOf(" 4.5") ?: -1.0, 0.0)
+        assertNull(ratingOf("暂无评分"))
+        assertNull(ratingOf("5.5 分"))
+        assertNull(ratingOf(""))
+    }
+
+    @Test
     fun `parse explicit other platforms does not fall back to Android`() {
         val catalog = AppCatalogJsonParser.parse(
             """
@@ -343,7 +356,7 @@ class AppCatalogJsonParserTest {
                   "recommendedReason": "适配座舱导航场景",
                   "searchKeywords": ["导航", "路况", "充电"],
                   "developerName": "蔚来地图团队",
-                  "ratingText": "4.8",
+                  "ratingText": "4.8 分",
                   "sizeText": "128 MB",
                   "lastUpdatedText": "2026-04-16",
                   "compatibilitySummary": "支持 Banyan 2.4 及以上",

@@ -95,7 +95,7 @@ fun AppCatalogItemResponse.toRemoteCatalogItem(): RemoteCatalogItem {
     return RemoteCatalogItem(
         appId = appId,
         appInfo = AppInfo(
-            rating = ratingText.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..5.0 },
+            rating = parseRating(ratingText),
             appId = appId,
             packageName = packageName,
             supportedPlatforms = supportedPlatforms,
@@ -152,3 +152,9 @@ fun AppCatalogItemResponse.toRemoteCatalogItem(): RemoteCatalogItem {
         governance = governance,
     )
 }
+
+private val RATING_PATTERN = Regex("""^\s*(\d+(?:\.\d+)?)""")
+
+/** 契约中的评分文案形如「4.5 分」，只取前导数值；无法识别或超出 0..5 时视为未评分。 */
+private fun parseRating(ratingText: String): Double? =
+    RATING_PATTERN.find(ratingText)?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..5.0 }
