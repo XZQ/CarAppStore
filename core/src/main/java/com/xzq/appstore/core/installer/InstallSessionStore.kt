@@ -124,12 +124,12 @@ class InstallSessionStore(
         }
     }
 
-    /** 从 JSON 根节点解析安装会话列表。 */
+    /** 从 JSON 根节点解析安装会话列表；类型不符的条目按损坏跳过，与 DownloadStore 读分片的口径一致。 */
     private fun readRecords(root: JSONObject): List<InstallSessionRecord> {
         val arr = root.optJSONArray(KEY_SESSIONS) ?: JSONArray()
         return buildList {
             repeat(arr.length()) { index ->
-                val item = arr.getJSONObject(index)
+                val item = arr.optJSONObject(index) ?: return@repeat
                 add(
                     InstallSessionRecord(
                         sessionId = item.optInt("sessionId", -1),
@@ -139,7 +139,7 @@ class InstallSessionStore(
                         targetVersion = item.optString("targetVersion"),
                         targetVersionCode = item.optLong("targetVersionCode", 0L),
                         signerCertificateSha256 = item.optJSONArray("signerCertificateSha256")?.let { array ->
-                            (0 until array.length()).map { array.getString(it) }.toSet()
+                            (0 until array.length()).mapNotNull { array.opt(it) as? String }.filter { it.isNotBlank() }.toSet()
                         }.orEmpty(),
                         status = item.optString("status"),
                         progress = item.optInt("progress", 0),

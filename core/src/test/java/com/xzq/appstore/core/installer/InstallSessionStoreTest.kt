@@ -52,6 +52,45 @@ class InstallSessionStoreTest {
     }
 
     @Test
+    fun `类型不符的会话条目按损坏跳过而不是让冷启动对账抛错`() {
+        val storeFile = createTempFile("install-sessions-malformed.json")
+        storeFile.writeText(
+            """
+            {
+              "schemaVersion": 2,
+              "sessions": [
+                "not-an-object",
+                42,
+                {
+                  "sessionId": 8,
+                  "appId": "app.demo",
+                  "packageName": "com.demo.app",
+                  "apkPath": "/tmp/demo.apk",
+                  "targetVersion": "1.2.0",
+                  "status": "COMMITTED",
+                  "signerCertificateSha256": ["abc", 7, null, ""],
+                  "createdAt": 100,
+                  "updatedAt": 200
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+        val store = InstallSessionStore(storeFile)
+
+        val records = store.readAll()
+
+        assertEquals(listOf(8), records.map { it.sessionId })
+        assertEquals(setOf("abc"), records.single().signerCertificateSha256)
+
+        // 坏条目不参与读改写：下一次保存后文件里只剩合法记录。
+        store.save(records.single().copy(progress = 10))
+        assertEquals(listOf(8), store.readAll().map { it.sessionId })
+        assertEquals(10, store.readAll().single().progress)
+        assertEquals(1, JSONObject(storeFile.readText()).getJSONArray("sessions").length())
+    }
+
+    @Test
     fun `clearFailedSessions 只移除失败和可重试会话`() {
         val storeFile = createTempFile("install-sessions-clear.json")
         val store = InstallSessionStore(storeFile)
