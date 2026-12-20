@@ -73,6 +73,36 @@ class DownloadManagerViewModelTest {
     }
 
     @Test
+    fun `失败数只统计失败态下载任务，带提示的暂停任务不算失败`() = runTest {
+        val interrupted = TEST_RESUME_TASK.copy(overallStatus = TaskOverallStatus.PENDING, reasonText = "上次下载中断，可继续下载")
+        val failed = TEST_RESUME_TASK.copy(
+            appId = "demo.failed.task",
+            overallStatus = TaskOverallStatus.FAILED,
+            primaryAction = PrimaryAction.RETRY_DOWNLOAD,
+            reasonText = "NETWORK_INTERRUPTED · 网络中断",
+        )
+        val appManager = object : FakeAppManager() {
+            override suspend fun getDownloadTasks(): List<DownloadTaskViewData> = listOf(interrupted, failed)
+            override suspend fun getInstallTasks(): List<InstallTaskViewData> = emptyList()
+        }
+        val viewModel = DownloadManagerViewModel(
+            appManager = appManager,
+            stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(),
+            upgradeManager = RecordingUpgradeManager(),
+            policyCenter = FakePolicyCenter(),
+            ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.failedCount)
+        assertEquals(1, viewModel.uiState.value.combinedStats.failedCount)
+    }
+
+    @Test
     fun `偏好开关使用原子变换重载`() = runTest {
         val downloadManager = RecordingDownloadManager()
         val viewModel = DownloadManagerViewModel(

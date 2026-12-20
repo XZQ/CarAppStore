@@ -257,7 +257,10 @@ class DownloadManagerViewModel(
                         parkingMode = policy.parkingMode,
                         lowStorageMode = policy.lowStorageMode,
                     ),
-                    failedCount = allTasks.count { it.reasonText != null } + allInstallTasks.count { !it.reasonText.isNullOrBlank() },
+                    // 下载任务按状态判定失败：暂停可续传的任务也带原因文案（上次下载中断），不能计入失败数；
+                    // 待安装任务沿用安装中心「有失败信息即失败」的口径，与那边的清理动作一致。
+                    failedCount = allTasks.count { it.overallStatus == TaskOverallStatus.FAILED } +
+                        allInstallTasks.count { !it.reasonText.isNullOrBlank() },
                     downloadStats = downloadStats,
                     installStats = installStats,
                     readyInstallCount = visibleTasks.count {
