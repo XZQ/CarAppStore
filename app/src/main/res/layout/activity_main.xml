@@ -49,6 +49,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- bottomNav 只属于手机 / 平板壳层；桌面壳层（layout-sw900dp-land）改用 navigationRail，因此抑制 InconsistentIds。 -->
     <LinearLayout
         android:id="@+id/bottomNav"
         android:layout_width="0dp"
@@ -57,7 +58,7 @@
         android:gravity="center"
         android:orientation="horizontal"
         android:padding="@dimen/spacing_8dp"
-        tools:ignore="ButtonStyle"
+        tools:ignore="ButtonStyle,InconsistentIds"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
