@@ -64,7 +64,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--asset-dir", default="local-apks")
     parser.add_argument("--base-url", default="http://10.0.2.2:8080")
-    parser.add_argument("--raw-output", default="data/src/main/res/raw/app_store_catalog.json")
+    parser.add_argument(
+        "--raw-output",
+        default=None,
+        help=(
+            "Optional path to also overwrite with the generated catalog, for example the tracked raw fallback. "
+            "Off by default: that file carries hand-curated copy the generator does not reproduce."
+        ),
+    )
     args = parser.parse_args()
     asset_dir = Path(args.asset_dir)
     apps = [app for apk in sorted(asset_dir.glob("*.apk")) if (app := app_from_apk(apk, args.base_url)) is not None]
@@ -72,7 +79,9 @@ def main():
         raise SystemExit(f"No APK files found in {asset_dir}")
     catalog = json.dumps({"apps": apps}, ensure_ascii=False, indent=2) + "\n"
     (asset_dir / "catalog.json").write_text(catalog, encoding="utf-8")
-    Path(args.raw_output).write_text(catalog, encoding="utf-8")
+    if args.raw_output:
+        Path(args.raw_output).write_text(catalog, encoding="utf-8")
+        print(f"Wrote the raw fallback to {args.raw_output}")
     print(f"Generated {len(apps)} apps")
 
 
