@@ -28,7 +28,6 @@
     <string name="static_home_campaign_action">立即探索</string>
     <string name="static_home_nav_children">儿童</string>
     <string name="static_home_nav_my">我的</string>
-    <string name="static_home_nav_factory">返厂</string>
     <string name="static_home_section_today">目录精选</string>
     <string name="static_home_section_reservation">软件精选</string>
     <string name="static_home_section_rank">评分排行</string>
@@ -37,7 +36,6 @@
     <string name="static_home_view_more">查看更多</string>
     <string name="static_home_limited_activity">限时活动</string>
     <string name="static_home_campaign_banner">周末狂欢 下载赢好礼\n最高领 100 元优惠券</string>
-    <string name="static_home_detail">详情</string>
     <string name="static_myapp_profile_initial">XZQ</string>
     <string name="static_myapp_profile_name">清风徐来</string>
     <string name="static_myapp_profile_level">VIP 会员 · L5 旅途音等级</string>

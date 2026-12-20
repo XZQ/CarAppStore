@@ -56,7 +56,6 @@ class HomeFragment : BaseFragment() {
         binding.entryCategory.setOnClickListener { navigator.openCatalog(CatalogSection.Category) }
         binding.entryRank.setOnClickListener { navigator.openCatalog(CatalogSection.Rank) }
         binding.entryEssential.setOnClickListener { navigator.openCatalog(CatalogSection.Essential) }
-        binding.entryFactory.setText(CommonR.string.ui_activity)
         binding.entryFactory.setOnClickListener { navigator.openCatalog(CatalogSection.Activity) }
         findView<TextView>(HomeR.id.tvTodayMore).setOnClickListener { navigator.openCatalog(CatalogSection.Category) }
         findView<TextView>(HomeR.id.tvRankMore).setOnClickListener { navigator.openCatalog(CatalogSection.Rank) }

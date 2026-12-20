@@ -174,7 +174,7 @@
                 android:id="@+id/entryFactory"
                 style="@style/HomeQuickEntry"
                 android:layout_marginStart="@dimen/spacing_10dp"
-                android:text="@string/static_home_nav_factory"
+                android:text="@string/ui_activity"
                 android:focusable="true"
                 android:clickable="true"
                 android:minHeight="48dp"
