@@ -30,8 +30,6 @@ data class DownloadEnvironmentConfig(
     val catalogEndpointUrl: String? = null,
     /** 当前环境下商店目录附加请求头。 */
     val catalogRequestHeaders: Map<String, String> = emptyMap(),
-    /** 当前环境下 APK/CDN 下载附加请求头；目录下发签名 URL 时保持为空。 */
-    val downloadRequestHeaders: Map<String, String> = emptyMap(),
     /** 当前环境下 APK 下载基地址，用于构造未显式配置应用的默认下载 URL。 */
     val downloadBaseUrl: String = "https://example.com",
     val runtimeCatalogAuthentication: Boolean = false,
