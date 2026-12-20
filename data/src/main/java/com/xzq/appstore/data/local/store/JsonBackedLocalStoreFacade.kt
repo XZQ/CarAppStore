@@ -63,7 +63,6 @@ class JsonBackedLocalStoreFacade(
                 put("failureMessage", entity.failureMessage)
                 put("retryCount", entity.retryCount)
                 put("downloadUrl", entity.downloadUrl)
-                put("tempDirPath", entity.tempDirPath)
                 put("eTag", entity.eTag)
                 put("lastModified", entity.lastModified)
                 put("checksumType", entity.checksumType)
@@ -96,8 +95,6 @@ class JsonBackedLocalStoreFacade(
             root.putObjectInMap("downloadArtifactRefs", entity.appId, JSONObject().apply {
                 put("appId", entity.appId)
                 put("apkPath", entity.apkPath)
-                put("fileSize", entity.fileSize)
-                put("fileExists", entity.fileExists)
                 put("updatedAt", entity.updatedAt)
             })
         }
@@ -109,8 +106,6 @@ class JsonBackedLocalStoreFacade(
         return DownloadArtifactRefEntity(
             appId = value.optString("appId"),
             apkPath = value.optString("apkPath"),
-            fileSize = value.optLong("fileSize"),
-            fileExists = value.optBoolean("fileExists"),
             updatedAt = value.optLong("updatedAt"),
         )
     }
@@ -215,7 +210,6 @@ class JsonBackedLocalStoreFacade(
             failureMessage = optString("failureMessage").ifBlank { null },
             retryCount = optInt("retryCount"),
             downloadUrl = optString("downloadUrl").ifBlank { null },
-            tempDirPath = optString("tempDirPath").ifBlank { null },
             eTag = optString("eTag").ifBlank { null },
             lastModified = optString("lastModified").ifBlank { null },
             checksumType = optString("checksumType").ifBlank { null },

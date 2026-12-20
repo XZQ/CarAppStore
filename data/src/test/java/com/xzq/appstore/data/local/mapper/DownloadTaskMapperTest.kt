@@ -23,7 +23,6 @@ class DownloadTaskMapperTest {
         failureMessage = "connection timeout",
         retryCount = 3,
         downloadUrl = "https://example.com/app.apk",
-        tempDirPath = "/data/tmp/segments",
         eTag = "\"abc123\"",
         lastModified = "Wed, 01 Jan 2025 00:00:00 GMT",
         checksumType = "SHA-256",
@@ -45,7 +44,6 @@ class DownloadTaskMapperTest {
         failureMessage = "connection timeout",
         retryCount = 3,
         downloadUrl = "https://example.com/app.apk",
-        tempDirPath = "/data/tmp/segments",
         eTag = "\"abc123\"",
         lastModified = "Wed, 01 Jan 2025 00:00:00 GMT",
         checksumType = "SHA-256",
@@ -73,7 +71,6 @@ class DownloadTaskMapperTest {
         assertEquals(record.failureMessage, entity.failureMessage)
         assertEquals(record.retryCount, entity.retryCount)
         assertEquals(record.downloadUrl, entity.downloadUrl)
-        assertEquals(record.tempDirPath, entity.tempDirPath)
         assertEquals(record.eTag, entity.eTag)
         assertEquals(record.lastModified, entity.lastModified)
         assertEquals(record.checksumType, entity.checksumType)
@@ -101,7 +98,6 @@ class DownloadTaskMapperTest {
         assertEquals(entity.failureMessage, record.failureMessage)
         assertEquals(entity.retryCount, record.retryCount)
         assertEquals(entity.downloadUrl, record.downloadUrl)
-        assertEquals(entity.tempDirPath, record.tempDirPath)
         assertEquals(entity.eTag, record.eTag)
         assertEquals(entity.lastModified, record.lastModified)
         assertEquals(entity.checksumType, record.checksumType)

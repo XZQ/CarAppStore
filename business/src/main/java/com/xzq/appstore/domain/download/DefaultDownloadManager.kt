@@ -989,7 +989,6 @@ class DefaultDownloadManager(
         failureMessage = null,
         retryCount = 0,
         downloadUrl = detail.apkUrl,
-        tempDirPath = null,
         eTag = null,
         lastModified = null,
         checksumType = detail.checksumType,

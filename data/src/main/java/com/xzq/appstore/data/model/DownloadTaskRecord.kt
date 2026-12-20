@@ -30,8 +30,6 @@ data class DownloadTaskRecord(
     val retryCount: Int = 0,
     /** 任务使用的下载地址。 */
     val downloadUrl: String? = null,
-    /** 启用分片下载时使用的临时目录路径。 */
-    val tempDirPath: String? = null,
     /** 用于探测远端文件变化的缓存 ETag。 */
     val eTag: String? = null,
     /** 用于探测远端文件变化的缓存 Last-Modified。 */

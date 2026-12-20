@@ -101,13 +101,10 @@ class AppLocalDataSource(
     /** 保存已下载 APK 的路径引用。 */
     fun saveDownloadedApk(appId: String, apkPath: String) = legacyStoreLock.withLock {
         downloadedApkPaths[appId] = apkPath
-        val file = File(apkPath)
         localStoreFacade.saveDownloadArtifactRef(
             DownloadArtifactRefEntity(
                 appId = appId,
                 apkPath = apkPath,
-                fileSize = if (file.exists()) file.length() else 0L,
-                fileExists = file.exists(),
                 updatedAt = System.currentTimeMillis(),
             ),
         )
@@ -271,7 +268,6 @@ class AppLocalDataSource(
                 failureMessage = item.optString("failureMessage").ifBlank { null },
                 retryCount = item.optInt("retryCount", 0),
                 downloadUrl = item.optString("downloadUrl").ifBlank { null },
-                tempDirPath = item.optString("tempDirPath").ifBlank { null },
                 eTag = item.optString("eTag").ifBlank { null },
                 lastModified = item.optString("lastModified").ifBlank { null },
                 checksumType = item.optString("checksumType").ifBlank { null },
@@ -421,7 +417,6 @@ class AppLocalDataSource(
                     put("failureMessage", task.failureMessage)
                     put("retryCount", task.retryCount)
                     put("downloadUrl", task.downloadUrl)
-                    put("tempDirPath", task.tempDirPath)
                     put("eTag", task.eTag)
                     put("lastModified", task.lastModified)
                     put("checksumType", task.checksumType)

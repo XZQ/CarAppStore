@@ -565,7 +565,6 @@ class DefaultDownloadManagerTest {
         failureMessage = if (status == DownloadStatus.FAILED) DownloadFailureCode.NETWORK_INTERRUPTED.displayText else null,
         retryCount = retryCount,
         downloadUrl = "https://example.com/test.apk",
-        tempDirPath = null,
         eTag = null,
         lastModified = null,
         checksumType = null,
