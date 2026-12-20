@@ -244,14 +244,16 @@ class RealFileDownloader(
         onEvent(DownloadEvent.MetaReady(effectiveMeta))
 
         // 如果远端文件已经变化，就终止当前续传，避免把不同版本文件拼到一起。
+        // 已落盘分片只读一次：两个判断共用同一份快照，避免每次启动下载都多一次磁盘读取与解析。
+        val existingSegments = store.readSegments(request.taskId)
         if (remoteIdentityChanged(request.eTag, request.lastModified, request.totalBytes, meta) ||
-            (store.readSegments(request.taskId).isNotEmpty() && previousMeta != null &&
+            (existingSegments.isNotEmpty() && previousMeta != null &&
                 remoteIdentityChanged(previousMeta.eTag, previousMeta.lastModified, previousMeta.contentLength, meta))) {
             store.clearSegments(request.taskId)
             onEvent(DownloadEvent.Failed(DownloadFailureCode.REMOTE_FILE_CHANGED, DownloaderText.REMOTE_FILE_CHANGED_REDOWNLOAD))
             return null
         }
-        if (store.readSegments(request.taskId).isNotEmpty() &&
+        if (existingSegments.isNotEmpty() &&
             (previousMeta == null || rangeValidator(previousMeta) == null || rangeValidator(meta) == null)) {
             store.clearSegments(request.taskId)
         }
