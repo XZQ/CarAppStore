@@ -309,28 +309,7 @@ class DefaultDownloadManager(
         }
         val record = repository.getDownloadTask(appId) ?: return
         // 取消语义要求本地产物和分片缓存都失效，避免后续误用旧文件。
-        clearCoreCache(record.taskId)
-        repository.clearDownloadedApk(appId)
-        saveRecord(
-            record.copy(
-                status = DownloadStatus.CANCELED,
-                progress = 0,
-                downloadedBytes = 0L,
-                totalBytes = 0L,
-                speedBytesPerSec = 0L,
-                failureCode = DownloadFailureCode.USER_CANCELED.name,
-                failureMessage = DownloadFailureCode.USER_CANCELED.displayText,
-                updatedAt = System.currentTimeMillis(),
-            ),
-        )
-        stateCenter.updateDownload(
-            appId = appId,
-            status = DownloadStatus.CANCELED,
-            progress = 0,
-            localApkPath = null,
-            errorMessage = DownloadFailureCode.USER_CANCELED.displayText,
-            errorCode = DownloadFailureCode.USER_CANCELED.name,
-        )
+        markCanceled(appId, record)
     }
 
     /** 删除下载任务，并根据参数决定是否一起删除本地文件。 */
