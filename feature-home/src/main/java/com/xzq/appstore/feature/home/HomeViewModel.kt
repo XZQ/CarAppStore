@@ -93,14 +93,13 @@ class HomeViewModel(
      * 目录聚合涉及本地存储读写与系统包查询，统一切到 IO 线程，避免阻塞主线程。 */
     private suspend fun refresh(showLoading: Boolean = false) {
         if (showLoading) {
-            _uiState.update { it.copy(loading = true, screenState = HomeScreenState.Loading) }
+            _uiState.update { it.copy(screenState = HomeScreenState.Loading) }
         }
         runCatching {
             withContext(ioDispatcher) {
                 val apps = appManager.getHomeApps()
                 // recentApps 暂无渲染消费方，不在每次刷新（下载期间 300ms 采样）里白做目录+包查询 IO。
                 HomeUiState(
-                    loading = false,
                     apps = apps,
                     policyPrompt = appManager.getPolicyPrompt(),
                     screenState = if (apps.isEmpty()) HomeScreenState.Empty else HomeScreenState.Content,
@@ -108,7 +107,7 @@ class HomeViewModel(
             }
         }.onSuccess { _uiState.value = it }.onFailure { throwable ->
             if (throwable is CancellationException) throw throwable
-            _uiState.value = HomeUiState(loading = false, policyPrompt = "", screenState = HomeScreenState.Error(throwable.message.orEmpty()))
+            _uiState.value = HomeUiState(policyPrompt = "", screenState = HomeScreenState.Error(throwable.message.orEmpty()))
         }
     }
 
