@@ -40,13 +40,13 @@
     <string name="static_myapp_profile_level">VIP 会员 · L5 旅途音等级</string>
     <string name="static_myapp_edit_profile">编辑资料</string>
     <string name="static_myapp_loading_assets">正在加载应用资产</string>
-    <string name="static_myapp_vehicle_account">车端账号</string>
+    <string name="static_myapp_vehicle_account">多端账号</string>
     <string name="static_myapp_download_stat">我的下载\n32</string>
     <string name="static_myapp_favorite_stat">我的收藏\n128</string>
     <string name="static_myapp_purchase_stat">购买记录\n18</string>
     <string name="static_myapp_coupon_stat">优惠券\n6</string>
     <string name="static_myapp_membership_default">超级会员 尊享专属特权</string>
-    <string name="static_myapp_membership_vehicle">超级会员 尊享车端同步权益</string>
+    <string name="static_myapp_membership_vehicle">超级会员 尊享多端同步权益</string>
     <string name="static_myapp_management_section">应用管理</string>
     <string name="static_myapp_install_default">安装管理\n已安装 56 款应用</string>
     <string name="static_myapp_download_default">下载管理\n正在下载 2 个任务</string>
