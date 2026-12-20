@@ -2,6 +2,7 @@ package com.xzq.appstore.domain.appmanager
 
 import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppViewData
+import com.xzq.appstore.data.model.CatalogQuery
 import com.xzq.appstore.data.model.DownloadTaskViewData
 import com.xzq.appstore.data.model.InstallTaskViewData
 import com.xzq.appstore.data.model.TaskCenterStats
@@ -10,7 +11,7 @@ import com.xzq.appstore.data.model.UpgradeTaskViewData
 
 interface AppManager {
     /** 页面类型、分类筛选和排序参与查询，不由 UI 填充假结果。 */
-    suspend fun getCatalogApps(query: com.xzq.appstore.data.model.CatalogQuery): List<com.xzq.appstore.data.model.AppViewData> =
+    suspend fun getCatalogApps(query: CatalogQuery): List<AppViewData> =
         AppCatalogFilter.select(searchApps(query.keyword), query)
     /** 获取首页应用卡片列表。 */
     suspend fun getHomeApps(): List<AppViewData>

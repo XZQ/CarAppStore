@@ -5,6 +5,7 @@ import com.xzq.appstore.data.model.AppInfo
 import com.xzq.appstore.data.model.DownloadPreferences
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
+import com.xzq.appstore.data.model.InstalledAppsSnapshot
 import com.xzq.appstore.data.model.PolicySettings
 import com.xzq.appstore.data.model.UpgradeInfo
 import java.io.File
@@ -21,8 +22,8 @@ interface AppRepository {
     suspend fun getInstalledApps(): List<InstalledApp>
 
     /** 无权威缺失证据的实现只提供已安装事实，不推断卸载。 */
-    suspend fun getInstalledAppsSnapshot(): com.xzq.appstore.data.model.InstalledAppsSnapshot =
-        com.xzq.appstore.data.model.InstalledAppsSnapshot(getInstalledApps())
+    suspend fun getInstalledAppsSnapshot(): InstalledAppsSnapshot =
+        InstalledAppsSnapshot(getInstalledApps())
 
     /** 标记指定应用已安装。 */
     suspend fun markInstalled(appId: String)
