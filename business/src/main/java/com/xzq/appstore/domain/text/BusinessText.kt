@@ -148,6 +148,7 @@ object BusinessText {
             InstallSessionStatus.FAILED_CREATE -> "创建失败"
             InstallSessionStatus.FAILED_WRITE -> "写入失败"
             InstallSessionStatus.FAILED_COMMIT -> "提交失败"
+            InstallSessionStatus.FAILED_VERIFY_INSTALLED -> "安装结果校验失败"
             else -> status
         }
     }
