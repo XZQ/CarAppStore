@@ -71,7 +71,9 @@ class RealPackageInstaller(
         if (sessionId < 0) {
             persistSession(
                 InstallSessionRecord(
-                    sessionId = -1,
+                    // 创建失败的会话没有系统 sessionId；按应用生成稳定的负数记录标识，
+                    // 否则不同应用的失败记录都以 -1 落盘而在存储里互相覆盖。
+                    sessionId = failedCreateRecordId(request.appId),
                     appId = request.appId,
                     packageName = request.packageName,
                     apkPath = request.apkFile.absolutePath,
@@ -92,6 +94,12 @@ class RealPackageInstaller(
 
         executeCreatedSession(request, verifiedApk, sessionId, createdAt, onEvent)
     }
+
+    /**
+     * 为创建失败的会话生成稳定的负数记录标识：同一应用重复失败只覆盖自己的记录，不同应用互不覆盖；
+     * 负数保证不会与系统分配的 sessionId 混淆，界面也据此不展示会话编号。
+     */
+    private fun failedCreateRecordId(appId: String): Int = -(appId.hashCode() and 0x7FFF_FFFF) - 1
 
     /** 会话创建后始终释放未成功的系统资源；成功事实不因页面取消而丢失。 */
     private suspend fun executeCreatedSession(request: InstallRequest, verifiedApk: ApkIdentity, sessionId: Int,

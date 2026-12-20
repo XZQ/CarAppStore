@@ -235,6 +235,23 @@ class RealPackageInstallerTest {
     }
 
     @Test
+    fun `session create failures of different apps keep separate records`() = runBlocking {
+        val fixture = Fixture(sessionAdapter = object : RecordingSessionAdapter() {
+            override fun createSession(request: InstallRequest): Int = -1
+        })
+
+        val first = fixture.installAs("demo.app")
+        val second = fixture.installAs("demo.other")
+
+        assertEquals(InstallFailureCode.SESSION_CREATE_FAILED, first.filterIsInstance<InstallEvent.Failed>().single().code)
+        assertEquals(InstallFailureCode.SESSION_CREATE_FAILED, second.filterIsInstance<InstallEvent.Failed>().single().code)
+        // 创建失败没有系统 sessionId；记录按应用区分，后一个应用不能覆盖前一个。
+        val failed = fixture.sessionStore.getRetryableSessions()
+        assertEquals(setOf("demo.app", "demo.other"), failed.map { it.appId }.toSet())
+        assertTrue(failed.all { it.status == InstallSessionStatus.FAILED_CREATE && it.sessionId < 0 })
+    }
+
+    @Test
     fun `install 在未知来源权限未授予时不创建系统会话`() = runBlocking {
         val adapter = RecordingSessionAdapter()
         val fixture = Fixture(sessionAdapter = adapter, permissionGateway = DeniedInstallPermissionGateway)
@@ -277,6 +294,22 @@ class RealPackageInstallerTest {
                     signerCertificateSha256 = setOf(TEST_SIGNER),
                 ),
             ) { events += it; onEvent(it) }
+            return events
+        }
+
+        /** 以指定应用标识发起安装，用于验证不同应用的会话记录互不覆盖。 */
+        suspend fun installAs(appId: String): List<InstallEvent> {
+            val events = mutableListOf<InstallEvent>()
+            installer.install(
+                InstallRequest(
+                    appId = appId,
+                    packageName = TEST_PACKAGE_NAME,
+                    targetVersion = TEST_TARGET_VERSION,
+                    apkFile = apkFile,
+                    targetVersionCode = TEST_VERSION_CODE,
+                    signerCertificateSha256 = setOf(TEST_SIGNER),
+                ),
+            ) { events += it }
             return events
         }
     }
