@@ -315,49 +315,77 @@ class AppLocalDataSource(
         return List(array.length()) { index -> array.optString(index) }.map { it.trim() }.filter { it.isNotBlank() }
     }
 
-    /** 从 legacy fallback 文件恢复当前内存镜像。 */
+    /**
+     * 恢复内存镜像。
+     *
+     * 已安装应用镜像以结构化存储（facade）为权威：legacy 兼容文件缺失或损坏时不能让镜像从空开始，
+     * 否则目录不可达时的首页兜底和安装回写都会丢掉已安装应用。facade 尚无记录（从只写 legacy 的旧版本升级上来）时
+     * 才沿用 legacy 镜像。其余段落（产物引用、staged 版本、任务、设置）仍从 legacy 文件恢复，读取时各自优先取 facade。
+     */
     private fun loadFromDisk() {
         legacyStoreLock.withLock {
-            if (!storeFile.exists()) {
-                return
-            }
-            runCatching {
-                val root = JSONObject(storeFile.readText(Charsets.UTF_8))
-                // 先整体解析到临时变量，成功后再一次性替换内存镜像：
-                // 逐段 clear+重填时若中途抛错，会留下「installedApps 已更新、downloadTasks 仍空」的半更新状态。
-                val parsedInstalled = parseInstalledApps(root.optJSONArray("installedApps"))
-                val parsedApkPaths = mutableMapOf<String, String>()
-                root.optJSONObject("downloadedApkPaths")?.let { obj ->
-                    obj.keys().forEach { key -> parsedApkPaths[key] = obj.optString(key) }
+            loadLegacyMirrorLocked()
+            runCatching { localStoreFacade.getInstalledApps() }
+                .onSuccess { stored ->
+                    if (stored.isNotEmpty()) {
+                        installedApps.clear()
+                        installedApps.addAll(stored.map(::toInstalledApp))
+                    }
                 }
-                val parsedStaged = mutableMapOf<String, String>()
-                root.optJSONObject("stagedUpgradeVersions")?.let { obj ->
-                    obj.keys().forEach { key -> parsedStaged[key] = obj.optString(key) }
-                }
-                val parsedTasks = parseDownloadTasks(root.optJSONArray("downloadTasks"))
-                val parsedPreferences = parseDownloadPreferences(root.optJSONObject("downloadPreferences"))
-                val parsedPolicy = parsePolicySettings(root.optJSONObject("policySettings"))
-                val parsedRecent = parseStringList(root.optJSONArray("recentlyOpenedPackages"))
-
-                installedApps.clear()
-                installedApps.addAll(parsedInstalled)
-                downloadedApkPaths.clear()
-                downloadedApkPaths.putAll(parsedApkPaths)
-                stagedUpgradeVersions.clear()
-                stagedUpgradeVersions.putAll(parsedStaged)
-                downloadTasks.clear()
-                downloadTasks.putAll(parsedTasks)
-                parsedPreferences?.let { downloadPreferences = it }
-                parsedPolicy?.let { policySettings = it }
-                recentlyOpenedPackages.clear()
-                recentlyOpenedPackages.addAll(parsedRecent)
-            }.onFailure {
-                // legacy 仅是兼容镜像（facade 为权威），解析失败不阻断启动，但必须留下诊断：
-                // 任务、设置与产物引用会回退到 facade；已安装应用镜像只读 legacy，本次进程内从空开始。
-                logger.w("AppLocalDataSource", "Unable to load legacy local store; facade-backed sections fall back to the structured store, installed mirror starts empty", it)
-            }
+                .onFailure { logger.w("AppLocalDataSource", "Unable to load installed apps from the structured store; keeping the legacy mirror", it) }
         }
     }
+
+    /** 调用方必须已持有 legacyStoreLock。从 legacy fallback 文件恢复全部段落的内存镜像。 */
+    private fun loadLegacyMirrorLocked() {
+        if (!storeFile.exists()) {
+            return
+        }
+        runCatching {
+            val root = JSONObject(storeFile.readText(Charsets.UTF_8))
+            // 先整体解析到临时变量，成功后再一次性替换内存镜像：
+            // 逐段 clear+重填时若中途抛错，会留下「installedApps 已更新、downloadTasks 仍空」的半更新状态。
+            val parsedInstalled = parseInstalledApps(root.optJSONArray("installedApps"))
+            val parsedApkPaths = mutableMapOf<String, String>()
+            root.optJSONObject("downloadedApkPaths")?.let { obj ->
+                obj.keys().forEach { key -> parsedApkPaths[key] = obj.optString(key) }
+            }
+            val parsedStaged = mutableMapOf<String, String>()
+            root.optJSONObject("stagedUpgradeVersions")?.let { obj ->
+                obj.keys().forEach { key -> parsedStaged[key] = obj.optString(key) }
+            }
+            val parsedTasks = parseDownloadTasks(root.optJSONArray("downloadTasks"))
+            val parsedPreferences = parseDownloadPreferences(root.optJSONObject("downloadPreferences"))
+            val parsedPolicy = parsePolicySettings(root.optJSONObject("policySettings"))
+            val parsedRecent = parseStringList(root.optJSONArray("recentlyOpenedPackages"))
+
+            installedApps.clear()
+            installedApps.addAll(parsedInstalled)
+            downloadedApkPaths.clear()
+            downloadedApkPaths.putAll(parsedApkPaths)
+            stagedUpgradeVersions.clear()
+            stagedUpgradeVersions.putAll(parsedStaged)
+            downloadTasks.clear()
+            downloadTasks.putAll(parsedTasks)
+            parsedPreferences?.let { downloadPreferences = it }
+            parsedPolicy?.let { policySettings = it }
+            recentlyOpenedPackages.clear()
+            recentlyOpenedPackages.addAll(parsedRecent)
+        }.onFailure {
+            // legacy 仅是兼容镜像（facade 为权威），解析失败不阻断启动，但必须留下诊断：
+            // 任务、设置与产物引用会回退到 facade；已安装应用镜像随后同样改以 facade 为准。
+            logger.w("AppLocalDataSource", "Unable to load legacy local store; facade-backed sections fall back to the structured store", it)
+        }
+    }
+
+    /** 结构化存储中的已安装应用记录 → 业务模型。 */
+    private fun toInstalledApp(entity: InstalledAppEntity) = InstalledApp(
+        appId = entity.appId,
+        packageName = entity.packageName,
+        name = entity.name,
+        versionName = entity.versionName,
+        versionCode = entity.versionCode,
+    )
 
     // ==================== persist 序列化辅助方法 ====================
 

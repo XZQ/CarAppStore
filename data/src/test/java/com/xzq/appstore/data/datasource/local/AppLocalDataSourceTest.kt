@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.xzq.appstore.data.local.store.JsonBackedLocalStoreFacade
 import com.xzq.appstore.data.model.DownloadPreferences
 import com.xzq.appstore.data.model.DownloadTaskRecord
+import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.PolicySettings
 import com.xzq.appstore.domain.state.DownloadStatus
 import java.io.File
@@ -63,6 +64,19 @@ class AppLocalDataSourceTest {
 
         assertEquals(setOf("app.done", "app.running"), reopened.getAllDownloadTasks().map { it.appId }.toSet())
         assertEquals(DownloadStatus.RUNNING, reopened.getDownloadTask("app.running")?.status)
+    }
+
+    @Test
+    fun `重新打开后已安装应用镜像以结构化存储为准而不是 legacy 文件`() {
+        val storeFile = File(context.filesDir, "structured_local_store.json")
+        val persisted = AppLocalDataSource(context, JsonBackedLocalStoreFacade(storeFile))
+        persisted.saveInstalledApp(InstalledApp(appId = "app.a", packageName = "com.example.a", name = "A", versionName = "2.0", versionCode = 2L))
+        // 模拟 legacy 兼容文件损坏：已安装应用事实只留在 facade 里。
+        File(context.filesDir, "local_store.json").writeText("{ not json")
+
+        val reopened = AppLocalDataSource(context, JsonBackedLocalStoreFacade(storeFile))
+
+        assertEquals("2.0", reopened.getInstalledApps().single { it.appId == "app.a" }.versionName)
     }
 
     private fun task(appId: String, status: DownloadStatus) = DownloadTaskRecord(
