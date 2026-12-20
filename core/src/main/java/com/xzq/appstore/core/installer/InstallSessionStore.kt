@@ -57,6 +57,7 @@ class InstallSessionStore(
 
     /** 批量获取一组应用各自最近一次安装会话：单次读取全量记录后在内存分组，避免逐应用重复解析整个文件。 */
     fun getLatestByAppId(appIds: Collection<String>): Map<String, InstallSessionRecord> {
+        if (appIds.isEmpty()) return emptyMap()
         val latest = mutableMapOf<String, InstallSessionRecord>()
         readAll().filter { it.appId in appIds }.forEach { record ->
             val current = latest[record.appId]
@@ -124,7 +125,11 @@ class InstallSessionStore(
         }
     }
 
-    /** 从 JSON 根节点解析安装会话列表；类型不符的条目按损坏跳过，与 DownloadStore 读分片的口径一致。 */
+    /**
+     * 从 JSON 根节点解析安装会话列表；类型不符的条目按损坏跳过。
+     * 注意与 [com.xzq.appstore.core.downloader.DownloadStore.readSegments] 不同：分片记录遇到坏条目会整体作废并清空，
+     * 这里只丢掉坏条目，保住其余会话记录。
+     */
     private fun readRecords(root: JSONObject): List<InstallSessionRecord> {
         val arr = root.optJSONArray(KEY_SESSIONS) ?: JSONArray()
         return buildList {
