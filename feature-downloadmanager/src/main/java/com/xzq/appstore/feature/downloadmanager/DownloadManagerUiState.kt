@@ -24,10 +24,6 @@ data class DownloadManagerUiState(
     val preferencesUiState: DownloadCenterPreferencesUiState = DownloadCenterPreferencesUiState(),
     /** 筛选前的失败任务总数。 */
     val failedCount: Int = 0,
-    /** 下载任务的聚合统计数据。 */
-    val downloadStats: TaskCenterStats = TaskCenterStats(),
-    /** 安装任务的聚合统计数据。 */
-    val installStats: TaskCenterStats = TaskCenterStats(),
     /** 当前筛选范围内可直接安装的下载任务数。 */
     val readyInstallCount: Int = 0,
     /** 当前筛选范围内实际展示的任务总数。 */

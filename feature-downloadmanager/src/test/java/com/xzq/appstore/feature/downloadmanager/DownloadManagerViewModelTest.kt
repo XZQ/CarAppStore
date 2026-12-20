@@ -63,8 +63,6 @@ class DownloadManagerViewModelTest {
 
         assertEquals(DownloadManagerScreenState.Content, viewModel.uiState.value.screenState)
         assertEquals(2, viewModel.uiState.value.visibleTaskCount)
-        assertEquals(TaskCenterStats(activeCount = 1), viewModel.uiState.value.downloadStats)
-        assertEquals(TaskCenterStats(completedCount = 1), viewModel.uiState.value.installStats)
         assertEquals(TaskCenterStats(activeCount = 1, completedCount = 1), viewModel.uiState.value.combinedStats)
         assertTrue(appManager.downloadTaskQueryCount >= 1)
         assertTrue(appManager.installTaskQueryCount >= 1)

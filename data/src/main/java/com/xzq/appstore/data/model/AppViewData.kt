@@ -19,8 +19,6 @@ data class AppViewData(
     val packageName: String? = null,
     /** 应用声明支持的软件平台。 */
     val supportedPlatforms: Set<AppPlatform> = setOf(AppPlatform.ANDROID),
-    /** 当前客户端平台。 */
-    val currentPlatform: AppPlatform = AppPlatform.ANDROID,
     val iconText: String = "",
     val heroText: String = "",
     val iconUrl: String = "",

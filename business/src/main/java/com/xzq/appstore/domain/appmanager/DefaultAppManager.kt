@@ -498,7 +498,6 @@ class DefaultAppManager(
             versionName = state.installedVersion ?: versionName,
             packageName = packageName.orEmpty(),
             supportedPlatforms = supportedPlatforms,
-            currentPlatform = platformCapabilities.currentPlatform,
             iconText = iconText.orEmpty(),
             heroText = heroText.orEmpty(),
             iconUrl = iconUrl.orEmpty(),

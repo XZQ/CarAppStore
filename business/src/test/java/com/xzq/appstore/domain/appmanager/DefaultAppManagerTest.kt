@@ -204,7 +204,6 @@ class DefaultAppManagerTest {
         val item = createManager().getHomeApps().single { it.appId == "ios.app" }
 
         assertEquals(setOf(AppPlatform.IOS), item.supportedPlatforms)
-        assertEquals(AppPlatform.ANDROID, item.currentPlatform)
         assertEquals(PrimaryAction.UNSUPPORTED, item.primaryAction)
         assertEquals(BusinessText.STATUS_PLATFORM_UNSUPPORTED, item.stateText)
     }

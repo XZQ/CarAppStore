@@ -261,8 +261,6 @@ class DownloadManagerViewModel(
                     // 待安装任务沿用安装中心「有失败信息即失败」的口径，与那边的清理动作一致。
                     failedCount = allTasks.count { it.overallStatus == TaskOverallStatus.FAILED } +
                         allInstallTasks.count { !it.reasonText.isNullOrBlank() },
-                    downloadStats = downloadStats,
-                    installStats = installStats,
                     readyInstallCount = visibleTasks.count {
                         it.primaryAction == PrimaryAction.INSTALL || it.primaryAction == PrimaryAction.RETRY_INSTALL
                     },
