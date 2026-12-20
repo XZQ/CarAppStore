@@ -276,8 +276,10 @@ class DefaultUpgradeManager(
 
     /** 等待下载阶段进入成功、失败或中断终态，超时返回 null。 */
     private suspend fun awaitDownloadResult(appId: String): DownloadAwaitResult? = withTimeoutOrNull(waitTimeoutMs) {
+        var ticksSincePolicyCheck = 0
         while (true) {
             delay(pollIntervalMs)
+            ticksSincePolicyCheck++
             when (stateCenter.snapshot(appId).downloadStatus) {
                 DownloadStatus.COMPLETED -> return@withTimeoutOrNull DownloadAwaitResult.COMPLETED
                 DownloadStatus.FAILED -> return@withTimeoutOrNull DownloadAwaitResult.FAILED
@@ -290,8 +292,13 @@ class DefaultUpgradeManager(
                     DownloadAwaitResult.POLICY_BLOCKED
                 }
 
-                else -> if (!policyCenter.canDownload(appId).allow) {
-                    return@withTimeoutOrNull DownloadAwaitResult.POLICY_BLOCKED
+                // 传输中的任务只按固定节奏复查策略：canDownload 含存储空间 IPC，不必每个轮询周期都查；
+                // 策略变化本身会让下载管理器暂停任务，上面的 PAUSED 分支随即带原因收敛。
+                else -> if (ticksSincePolicyCheck >= POLICY_CHECK_EVERY_TICKS) {
+                    ticksSincePolicyCheck = 0
+                    if (!policyCenter.canDownload(appId).allow) {
+                        return@withTimeoutOrNull DownloadAwaitResult.POLICY_BLOCKED
+                    }
                 }
             }
         }
@@ -359,5 +366,8 @@ class DefaultUpgradeManager(
         const val POLICY_BLOCKED_CODE = "POLICY_BLOCKED"
         const val POLL_INTERVAL_MS = 200L
         const val WAIT_TIMEOUT_MS = 30L * 60L * 1000L
+
+        /** 等待下载期间每隔多少个轮询周期复查一次下载策略（生产约 1 秒）。 */
+        const val POLICY_CHECK_EVERY_TICKS = 5
     }
 }
