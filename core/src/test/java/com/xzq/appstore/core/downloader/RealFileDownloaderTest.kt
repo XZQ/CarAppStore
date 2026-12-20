@@ -136,7 +136,9 @@ class RealFileDownloaderTest {
             }
             assertEquals(DownloadFailureCode.STORAGE_INSUFFICIENT, (events.last() as DownloadEvent.Failed).code)
             val size = File(fixture.store.readSegments(TEST_TASK_ID).single().tmpFilePath).length()
-            assertTrue(size in 1..(1024L * 1024))
+            // 复查按累计读取 1MB 触发，触发前最后一个成功写入的读块（最多一个缓冲区）可能已越过边界，
+            // 因此上界放宽一个读块缓冲；仍可捕获「保留过多」或「保留为零」的回归。
+            assertTrue(size in 1..(1024L * 1024 + TEST_CHUNK_BYTES))
         }
     }
 
