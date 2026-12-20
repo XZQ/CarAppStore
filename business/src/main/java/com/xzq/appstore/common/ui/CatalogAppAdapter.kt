@@ -23,11 +23,11 @@ open class CatalogAppAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemCatalogAppBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        if (compact || parent.resources.configuration.fontScale >= 1.5f) {
+        if (compact || parent.resources.configuration.fontScale >= VERTICAL_CARD_FONT_SCALE) {
             val density = parent.resources.displayMetrics.density
             if (compact) {
-                binding.root.layoutParams.width = (144 * density * parent.resources.configuration.fontScale.coerceAtLeast(1f)).toInt()
-                (binding.root.layoutParams as ViewGroup.MarginLayoutParams).marginEnd = (10 * density).toInt()
+                binding.root.layoutParams.width = (COMPACT_CARD_WIDTH_DP * density * parent.resources.configuration.fontScale.coerceAtLeast(1f)).toInt()
+                (binding.root.layoutParams as ViewGroup.MarginLayoutParams).marginEnd = (COMPACT_CARD_MARGIN_DP * density).toInt()
             }
             binding.cardBody.orientation = LinearLayout.VERTICAL
             binding.cardBody.gravity = Gravity.CENTER_HORIZONTAL
@@ -86,5 +86,16 @@ open class CatalogAppAdapter(
                     progress = newItem.progress, installed = newItem.installed) == newItem) STATUS_ONLY else null
     }
 
-    private companion object { const val STATUS_ONLY = "status" }
+    private companion object {
+        /** 字体放大到该倍数起，卡片改为上下排布以保证文字可读。 */
+        private const val VERTICAL_CARD_FONT_SCALE = 1.5f
+
+        /** 横向紧凑卡片的宽度（dp），会随字体缩放等比放大。 */
+        private const val COMPACT_CARD_WIDTH_DP = 144
+
+        /** 横向紧凑卡片之间的间距（dp）。 */
+        private const val COMPACT_CARD_MARGIN_DP = 10
+
+        const val STATUS_ONLY = "status"
+    }
 }

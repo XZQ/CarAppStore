@@ -32,7 +32,7 @@ class AndroidDownloadExecutionHost(private val context: Context) : DownloadExecu
                 starting = true
                 ContextCompat.startForegroundService(context, Intent(context, DownloadForegroundService::class.java))
             }
-            withTimeout(10_000L) { started.await() }
+            withTimeout(SERVICE_START_TIMEOUT_MS) { started.await() }
         } catch (failure: Exception) {
             withContext(NonCancellable) { release(appId) }
             if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
@@ -93,5 +93,10 @@ class AndroidDownloadExecutionHost(private val context: Context) : DownloadExecu
         serviceToken = null
         starting = false
         context.stopService(Intent(context, DownloadForegroundService::class.java))
+    }
+
+    private companion object {
+        /** 等待前台服务完成握手的最长时间；超时按「服务不可用」失败，不让下载无限期挂起。 */
+        private const val SERVICE_START_TIMEOUT_MS = 10_000L
     }
 }

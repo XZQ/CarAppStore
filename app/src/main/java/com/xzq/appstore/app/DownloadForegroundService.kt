@@ -99,7 +99,7 @@ class DownloadForegroundService : Service() {
                 if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this@DownloadForegroundService, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(count, progress))
                 }
-                delay(1000L)
+                delay(NOTIFICATION_REFRESH_INTERVAL_MS)
             }
         }
     }
@@ -141,5 +141,8 @@ class DownloadForegroundService : Service() {
         internal const val ACTION_PAUSE = "com.xzq.appstore.action.PAUSE_DOWNLOADS"
         private const val CHANNEL_ID = "app_downloads"
         private const val NOTIFICATION_ID = 1001
+
+        /** 通知进度刷新的最小间隔，避免每个状态 tick 都重发通知。 */
+        private const val NOTIFICATION_REFRESH_INTERVAL_MS = 1_000L
     }
 }

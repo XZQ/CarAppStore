@@ -84,7 +84,7 @@ class MainActivity : AppCompatActivity(), MainNavigator {
         val startupView = TextView(this).apply {
             gravity = android.view.Gravity.CENTER
             setText(R.string.app_initializing)
-            setPadding(32, 32, 32, 32)
+            setPadding(STARTUP_VIEW_PADDING_PX, STARTUP_VIEW_PADDING_PX, STARTUP_VIEW_PADDING_PX, STARTUP_VIEW_PADDING_PX)
         }
         val root = FrameLayout(this).apply {
             setBackgroundColor(ContextCompat.getColor(this@MainActivity, CommonR.color.car_bg))
@@ -95,7 +95,7 @@ class MainActivity : AppCompatActivity(), MainNavigator {
         binding.root.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
             view.findViewById<View>(R.id.desktopSidePanel)?.let { panel ->
                 val widthDp = view.width / resources.displayMetrics.density
-                val visible = widthDp >= 1200 && resources.configuration.fontScale <= 1.3f
+                val visible = widthDp >= DESKTOP_SIDE_PANEL_MIN_WIDTH_DP && resources.configuration.fontScale <= DESKTOP_SIDE_PANEL_MAX_FONT_SCALE
                 val visibility = if (visible) View.VISIBLE else View.GONE
                 if (panel.visibility != visibility) panel.visibility = visibility
             }
@@ -508,6 +508,15 @@ class MainActivity : AppCompatActivity(), MainNavigator {
 
         /** 页面曝光事件名里的空白分隔符；每次导航都会用到，预编译而不是逐次构建。 */
         val EVENT_WHITESPACE = Regex("\\s+")
+
+        /** 启动占位文案的内边距（像素）。 */
+        private const val STARTUP_VIEW_PADDING_PX = 32
+
+        /** 桌面右侧任务摘要栏需要的最小窗口宽度（dp），窄于此宽度时让位给内容区。 */
+        private const val DESKTOP_SIDE_PANEL_MIN_WIDTH_DP = 1200
+
+        /** 字体放大超过该倍数时隐藏桌面右侧摘要栏，把宽度留给内容。 */
+        private const val DESKTOP_SIDE_PANEL_MAX_FONT_SCALE = 1.3f
 
         /** 一级页面与详情页的导航标识，用于同页去重。 */
         const val TAG_HOME = "home"

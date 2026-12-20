@@ -109,10 +109,10 @@ class HomeFragment : BaseFragment() {
     private fun renderHomeSections(apps: List<AppViewData>) {
         if (apps == renderedApps) return
         renderedApps = apps
-        adapters[HomeR.id.listTodayRecommend]?.submitList(apps.distinctBy { it.appId }.take(3))
-        adapters[HomeR.id.listHotRank]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Rank)).take(4))
-        adapters[HomeR.id.rowHotGames]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Game)).take(5))
-        adapters[HomeR.id.rowSoftware]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Software)).take(5))
+        adapters[HomeR.id.listTodayRecommend]?.submitList(apps.distinctBy { it.appId }.take(TODAY_RECOMMEND_COUNT))
+        adapters[HomeR.id.listHotRank]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Rank)).take(RANK_COUNT))
+        adapters[HomeR.id.rowHotGames]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Game)).take(HORIZONTAL_ROW_COUNT))
+        adapters[HomeR.id.rowSoftware]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Software)).take(HORIZONTAL_ROW_COUNT))
     }
 
     private fun <T : View> findView(id: Int): T = binding.root.findViewById(id)
@@ -125,5 +125,16 @@ class HomeFragment : BaseFragment() {
         _binding = null
     }
 
-    companion object { fun newInstance() = HomeFragment() }
+    companion object {
+        /** 首屏「目录精选」展示的应用数。 */
+        private const val TODAY_RECOMMEND_COUNT = 3
+
+        /** 首屏「评分排行」展示的应用数。 */
+        private const val RANK_COUNT = 4
+
+        /** 首屏横向滚动区块（游戏精选 / 软件精选）展示的应用数。 */
+        private const val HORIZONTAL_ROW_COUNT = 5
+
+        fun newInstance() = HomeFragment()
+    }
 }

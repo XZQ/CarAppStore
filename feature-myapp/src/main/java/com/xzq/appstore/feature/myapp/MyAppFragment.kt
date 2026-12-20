@@ -52,8 +52,8 @@ class MyAppFragment : BaseFragment() {
     private fun resolveSpanCount(): Int {
         val widthDp = resources.configuration.screenWidthDp
         return when {
-            widthDp >= 1080 -> 3
-            widthDp >= 600 -> 2
+            widthDp >= WIDE_SCREEN_MIN_WIDTH_DP -> 3
+            widthDp >= MEDIUM_SCREEN_MIN_WIDTH_DP -> 2
             else -> 1
         }
     }
@@ -86,6 +86,12 @@ class MyAppFragment : BaseFragment() {
     }
 
     companion object {
+        /** 平板宽度起（dp）列表排两列。 */
+        private const val MEDIUM_SCREEN_MIN_WIDTH_DP = 600
+
+        /** 桌面级宽度起（dp）列表排三列。 */
+        private const val WIDE_SCREEN_MIN_WIDTH_DP = 1080
+
         /** 创建我的应用页实例。 */
         fun newInstance() = MyAppFragment()
     }
