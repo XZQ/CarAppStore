@@ -10,8 +10,7 @@ interface MainNavigator {
     /** 切换到首页。 */
     fun openHome()
 
-    /** 切换到搜索页。 */
-    fun openSearch()
+    /** 打开一级目录页：软件 / 游戏 / 分类 / 排行 / 必备 / 活动。 */
     fun openCatalog(section: CatalogSection)
 
     /** 切换到下载中心。 */

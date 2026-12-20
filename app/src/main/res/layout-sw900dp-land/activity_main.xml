@@ -61,7 +61,7 @@
                 android:ellipsize="end" />
 
             <Button
-                android:id="@+id/btnNavSearch"
+                android:id="@+id/btnNavGame"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_10dp"
@@ -77,7 +77,7 @@
                 android:ellipsize="end" />
 
             <Button
-                android:id="@+id/btnNavDownload"
+                android:id="@+id/btnNavSoftware"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_10dp"
@@ -93,7 +93,7 @@
                 android:ellipsize="end" />
 
             <Button
-                android:id="@+id/btnNavUpgrade"
+                android:id="@+id/btnNavCategory"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_10dp"
@@ -109,7 +109,7 @@
                 android:ellipsize="end" />
 
             <Button
-                android:id="@+id/btnNavInstall"
+                android:id="@+id/btnNavRank"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_10dp"

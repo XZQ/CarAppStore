@@ -80,7 +80,7 @@
             android:ellipsize="end" />
 
         <Button
-            android:id="@+id/btnNavSearch"
+            android:id="@+id/btnNavGame"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/spacing_12dp"
@@ -97,7 +97,7 @@
             android:ellipsize="end" />
 
         <Button
-            android:id="@+id/btnNavDownload"
+            android:id="@+id/btnNavSoftware"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/spacing_12dp"

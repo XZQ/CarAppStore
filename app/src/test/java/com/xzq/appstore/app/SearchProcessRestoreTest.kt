@@ -6,6 +6,7 @@ import android.os.Parcel
 import android.widget.EditText
 import androidx.lifecycle.ViewModelProvider
 import com.xzq.appstore.R
+import com.xzq.appstore.common.navigation.CatalogSection
 import com.xzq.appstore.feature.search.SearchFragment
 import com.xzq.appstore.feature.search.SearchViewModel
 import kotlinx.coroutines.runBlocking
@@ -37,7 +38,7 @@ class SearchProcessRestoreTest {
         }
         try {
             drain()
-            controller.get().openSearch()
+            controller.get().openCatalog(CatalogSection.Software)
             drain()
             val originalFragment = controller.get().supportFragmentManager.findFragmentById(R.id.fragmentContainer) as SearchFragment
             val originalModel = ViewModelProvider(originalFragment)[SearchViewModel::class.java]

@@ -52,11 +52,11 @@ import com.xzq.appstore.common.R as CommonR
  * MainActivity 是当前 app 壳层的主页面。
  *
  * 多端契约：
- * - phone / sw600dp：只有 bottomNav 中的 4 个一级按钮（Home / Search / Download / MyApps）。
+ * - phone / sw600dp：只有 bottomNav 中的 4 个一级按钮（Home / Game / Software / MyApps）。
  * - sw900dp-land：完整 navigationRail + 右侧 desktopSidePanel，附带
- *   Upgrade/Install/Essential/Debug/DesktopDownload 与 tvDesktopSummary* 视图。
+ *   Category/Rank/Essential/Debug/DesktopDownload 与 tvDesktopSummary* 视图。
  *
- * 因此 tvDesktopSummaryTitle/Body 与 btnNavUpgrade/Install/Essential/Debug/DesktopDownload
+ * 因此 tvDesktopSummaryTitle/Body 与 btnNavCategory/btnNavRank/btnNavEssential/btnNavDebug/btnNavDesktopDownload
  * 只在桌面壳层真实存在；本类用 [optionalButton] / [optionalTextView] 做 nullable 查找，
  * 避免在 phone 布局里塞 0×0 占位视图（旧实现会导致按钮被设点击事件但用户看不见）。
  */
@@ -216,19 +216,6 @@ class MainActivity : AppCompatActivity(), MainNavigator {
         navigateTo(fragment = HomeFragment.newInstance(), titleRes = R.string.title_home, tag = TAG_HOME, selectedButton = binding.btnNavHome, addToBackStack = false)
     }
 
-    /** 打开搜索页。 */
-    override fun openSearch() {
-        openCatalog(CatalogPage.Software, binding.btnNavDownload)
-    }
-
-    private fun openGame() {
-        openCatalog(CatalogPage.Game, binding.btnNavSearch)
-    }
-
-    private fun openCatalog(page: CatalogPage, selectedButton: Button?) {
-        navigateTo(fragment = SearchFragment.newInstance(page), title = page.title, tag = "${TAG_CATALOG}:${page.name}", selectedButton = selectedButton)
-    }
-
     /** 打开下载中心。 */
     override fun openDownloadManager() {
         navigateTo(
@@ -239,9 +226,10 @@ class MainActivity : AppCompatActivity(), MainNavigator {
         )
     }
 
+    // 升级 / 安装中心在导航栏里没有专属按钮，不高亮同名的目录入口（分类、排行）。
     /** 打开升级中心。 */
     override fun openUpgradeManager() {
-        navigateTo(fragment = UpgradeFragment.newInstance(), titleRes = R.string.title_upgrade, tag = TAG_UPGRADE, selectedButton = optionalButton(R.id.btnNavUpgrade))
+        navigateTo(fragment = UpgradeFragment.newInstance(), titleRes = R.string.title_upgrade, tag = TAG_UPGRADE, selectedButton = null)
     }
 
     /** 打开安装中心。 */
@@ -250,7 +238,7 @@ class MainActivity : AppCompatActivity(), MainNavigator {
             fragment = InstallCenterFragment.newInstance(),
             titleRes = R.string.title_install_manager,
             tag = TAG_INSTALL,
-            selectedButton = optionalButton(R.id.btnNavInstall),
+            selectedButton = null,
         )
     }
 
@@ -266,16 +254,22 @@ class MainActivity : AppCompatActivity(), MainNavigator {
         )
     }
 
+    /** 打开一级目录页（软件 / 游戏 / 分类 / 排行 / 必备 / 活动），并选中对应的导航按钮。 */
     override fun openCatalog(section: CatalogSection) {
-        val selected = when (section) {
-            CatalogSection.Software -> binding.btnNavDownload
-            CatalogSection.Game -> binding.btnNavSearch
-            CatalogSection.Category -> optionalButton(R.id.btnNavUpgrade)
-            CatalogSection.Rank -> optionalButton(R.id.btnNavInstall)
-            CatalogSection.Essential -> optionalButton(R.id.btnNavEssential)
-            CatalogSection.Activity -> null
-        }
-        openCatalog(CatalogPage.valueOf(section.name), selected)
+        val page = CatalogPage.valueOf(section.name)
+        navigateTo(
+            fragment = SearchFragment.newInstance(page),
+            title = page.title,
+            tag = "$TAG_CATALOG:${page.name}",
+            selectedButton = when (section) {
+                CatalogSection.Software -> binding.btnNavSoftware
+                CatalogSection.Game -> binding.btnNavGame
+                CatalogSection.Category -> optionalButton(R.id.btnNavCategory)
+                CatalogSection.Rank -> optionalButton(R.id.btnNavRank)
+                CatalogSection.Essential -> optionalButton(R.id.btnNavEssential)
+                CatalogSection.Activity -> null
+            },
+        )
     }
 
     override fun openAppSettings() {
@@ -312,23 +306,17 @@ class MainActivity : AppCompatActivity(), MainNavigator {
     /**
      * 统一绑定顶部导航点击事件。
      *
-     * 桌面专属按钮（Upgrade/Install/Essential/Debug/DesktopDownload）只在桌面壳层存在，
+     * 桌面专属按钮（Category/Rank/Essential/Debug/DesktopDownload）只在桌面壳层存在，
      * 因此通过 [optionalButton] nullable 查找后再绑定，避免 phone 布局被绑定到隐形按钮。
      */
     private fun bindNavigationClicks() {
         binding.btnNavHome.setOnClickListener { openHome() }
-        binding.btnNavSearch.setOnClickListener { openGame() }
-        binding.btnNavDownload.setOnClickListener { openSearch() }
+        binding.btnNavGame.setOnClickListener { openCatalog(CatalogSection.Game) }
+        binding.btnNavSoftware.setOnClickListener { openCatalog(CatalogSection.Software) }
         binding.btnNavMyApps.setOnClickListener { openMyApps() }
-        optionalButton(R.id.btnNavUpgrade)?.setOnClickListener {
-            openCatalog(CatalogPage.Category, optionalButton(R.id.btnNavUpgrade))
-        }
-        optionalButton(R.id.btnNavInstall)?.setOnClickListener {
-            openCatalog(CatalogPage.Rank, optionalButton(R.id.btnNavInstall))
-        }
-        optionalButton(R.id.btnNavEssential)?.setOnClickListener {
-            openCatalog(CatalogPage.Essential, optionalButton(R.id.btnNavEssential))
-        }
+        optionalButton(R.id.btnNavCategory)?.setOnClickListener { openCatalog(CatalogSection.Category) }
+        optionalButton(R.id.btnNavRank)?.setOnClickListener { openCatalog(CatalogSection.Rank) }
+        optionalButton(R.id.btnNavEssential)?.setOnClickListener { openCatalog(CatalogSection.Essential) }
         // 开发者设置仅调试构建可达，避免调试能力（切环境/清缓存/Mock 源）进入 release 包。
         optionalButton(R.id.btnNavDebug)?.let { debugButton ->
             debugButton.visibility = if (BuildConfig.DEBUG) View.VISIBLE else View.GONE
@@ -448,18 +436,18 @@ class MainActivity : AppCompatActivity(), MainNavigator {
         val page = if (tag.startsWith("$TAG_CATALOG:")) CatalogPage.entries.firstOrNull { it.name == tag.substringAfter(':') } else null
         val (title, selected) = when {
             page != null -> page.title to when (page) {
-                CatalogPage.Software -> R.id.btnNavDownload
-                CatalogPage.Game -> R.id.btnNavSearch
-                CatalogPage.Category -> R.id.btnNavUpgrade
-                CatalogPage.Rank -> R.id.btnNavInstall
+                CatalogPage.Software -> R.id.btnNavSoftware
+                CatalogPage.Game -> R.id.btnNavGame
+                CatalogPage.Category -> R.id.btnNavCategory
+                CatalogPage.Rank -> R.id.btnNavRank
                 CatalogPage.Essential -> R.id.btnNavEssential
                 CatalogPage.Activity -> View.NO_ID
             }
             tag == TAG_HOME -> getString(R.string.title_home) to R.id.btnNavHome
             tag == TAG_MY_APPS -> getString(R.string.title_my_apps) to R.id.btnNavMyApps
             tag == TAG_DOWNLOAD -> getString(R.string.title_download_manager) to R.id.btnNavDesktopDownload
-            tag == TAG_UPGRADE -> getString(R.string.title_upgrade) to R.id.btnNavUpgrade
-            tag == TAG_INSTALL -> getString(R.string.title_install_manager) to R.id.btnNavInstall
+            tag == TAG_UPGRADE -> getString(R.string.title_upgrade) to View.NO_ID
+            tag == TAG_INSTALL -> getString(R.string.title_install_manager) to View.NO_ID
             tag == TAG_DEBUG -> getString(R.string.title_developer_settings) to R.id.btnNavDebug
             tag.startsWith("$TAG_DETAIL:") -> getString(R.string.title_detail) to View.NO_ID
             else -> return
@@ -482,10 +470,10 @@ class MainActivity : AppCompatActivity(), MainNavigator {
     private fun selectNav(selected: Button?) {
         val ids = listOf(
             R.id.btnNavHome,
-            R.id.btnNavSearch,
-            R.id.btnNavDownload,
-            R.id.btnNavUpgrade,
-            R.id.btnNavInstall,
+            R.id.btnNavGame,
+            R.id.btnNavSoftware,
+            R.id.btnNavCategory,
+            R.id.btnNavRank,
             R.id.btnNavEssential,
             R.id.btnNavMyApps,
             R.id.btnNavDebug,
