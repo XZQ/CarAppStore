@@ -89,7 +89,7 @@ class SearchFragment : BaseFragment() {
         val categoryKey = state.categories to state.selectedCategory
         if (categoryKey != renderedCategories) {
             renderedCategories = categoryKey
-            binding.hotSearchChips.removeAllViews()
+            binding.categoryChips.removeAllViews()
             (listOf<String?>(null) + state.categories).forEach { category ->
                 val chip = TextView(requireContext()).apply {
                     text = category ?: getString(R.string.catalog_all)
@@ -104,7 +104,7 @@ class SearchFragment : BaseFragment() {
                     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) }
                     setOnClickListener { viewModel.selectCategory(category) }
                 }
-                binding.hotSearchChips.addView(chip)
+                binding.categoryChips.addView(chip)
             }
         }
         renderSuggestions(state.suggestions, state.keyword)

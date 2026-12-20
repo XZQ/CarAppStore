@@ -171,7 +171,7 @@
                 android:paddingBottom="8dp" />
 
             <TextView
-                android:id="@+id/entryFactory"
+                android:id="@+id/entryActivity"
                 style="@style/HomeQuickEntry"
                 android:layout_marginStart="@dimen/spacing_10dp"
                 android:text="@string/ui_activity"
@@ -195,7 +195,7 @@
             layout="@layout/view_home_section_games" />
 
         <include
-            layout="@layout/view_home_section_reservation" />
+            layout="@layout/view_home_section_software" />
 
         <LinearLayout
             android:id="@+id/limitedActivitySection"

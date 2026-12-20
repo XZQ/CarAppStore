@@ -71,7 +71,7 @@
         android:minHeight="48dp">
 
         <LinearLayout
-            android:id="@+id/hotSearchChips"
+            android:id="@+id/categoryChips"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal" />

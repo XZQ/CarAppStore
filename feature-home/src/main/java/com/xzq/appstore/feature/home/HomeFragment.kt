@@ -56,11 +56,11 @@ class HomeFragment : BaseFragment() {
         binding.entryCategory.setOnClickListener { navigator.openCatalog(CatalogSection.Category) }
         binding.entryRank.setOnClickListener { navigator.openCatalog(CatalogSection.Rank) }
         binding.entryEssential.setOnClickListener { navigator.openCatalog(CatalogSection.Essential) }
-        binding.entryFactory.setOnClickListener { navigator.openCatalog(CatalogSection.Activity) }
+        binding.entryActivity.setOnClickListener { navigator.openCatalog(CatalogSection.Activity) }
         findView<TextView>(HomeR.id.tvTodayMore).setOnClickListener { navigator.openCatalog(CatalogSection.Category) }
         findView<TextView>(HomeR.id.tvRankMore).setOnClickListener { navigator.openCatalog(CatalogSection.Rank) }
         findView<TextView>(HomeR.id.tvGamesMore).setOnClickListener { navigator.openCatalog(CatalogSection.Game) }
-        findView<TextView>(HomeR.id.tvReservationMore).setOnClickListener { navigator.openCatalog(CatalogSection.Software) }
+        findView<TextView>(HomeR.id.tvSoftwareMore).setOnClickListener { navigator.openCatalog(CatalogSection.Software) }
         binding.carouselPanel.setOnClickListener { navigator.openCatalog(CatalogSection.Category) }
         // 目录尚无促销权益数据，不展示无法兑现的入口。
         binding.limitedActivitySection.visibility = View.GONE
@@ -93,8 +93,8 @@ class HomeFragment : BaseFragment() {
     private val adapters = mutableMapOf<Int, HomeAdapter>()
 
     private fun setupLists() {
-        listOf(HomeR.id.listTodayRecommend, HomeR.id.listHotRank, HomeR.id.rowHotGames, HomeR.id.rowNewGames).forEach { id ->
-            val horizontal = id == HomeR.id.rowHotGames || id == HomeR.id.rowNewGames
+        listOf(HomeR.id.listTodayRecommend, HomeR.id.listHotRank, HomeR.id.rowHotGames, HomeR.id.rowSoftware).forEach { id ->
+            val horizontal = id == HomeR.id.rowHotGames || id == HomeR.id.rowSoftware
             val adapter = HomeAdapter(viewModel::onPrimaryClick, { navigator.openDetail(it.appId) }, showRank = id == HomeR.id.listHotRank, compact = horizontal)
             adapters[id] = adapter
             findView<RecyclerView>(id).apply {
@@ -112,7 +112,7 @@ class HomeFragment : BaseFragment() {
         adapters[HomeR.id.listTodayRecommend]?.submitList(apps.distinctBy { it.appId }.take(3))
         adapters[HomeR.id.listHotRank]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Rank)).take(4))
         adapters[HomeR.id.rowHotGames]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Game)).take(5))
-        adapters[HomeR.id.rowNewGames]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Software)).take(5))
+        adapters[HomeR.id.rowSoftware]?.submitList(AppCatalogFilter.select(apps, CatalogQuery(section = CatalogSection.Software)).take(5))
     }
 
     private fun <T : View> findView(id: Int): T = binding.root.findViewById(id)

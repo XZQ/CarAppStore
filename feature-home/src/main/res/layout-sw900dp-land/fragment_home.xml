@@ -213,7 +213,7 @@
                 android:paddingBottom="8dp" />
 
             <TextView
-                android:id="@+id/entryFactory"
+                android:id="@+id/entryActivity"
                 style="@style/HomeQuickEntry"
                 android:layout_marginStart="@dimen/spacing_10dp"
                 android:text="@string/ui_activity"
@@ -318,7 +318,7 @@
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvReservationMore"
+                        android:id="@+id/tvSoftwareMore"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/static_home_view_more"
@@ -334,7 +334,7 @@
                 </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rowNewGames"
+                    android:id="@+id/rowSoftware"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:nestedScrollingEnabled="false"

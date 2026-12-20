@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/reservationSection"
+    android:id="@+id/softwareSection"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/spacing_18dp"
@@ -17,13 +17,13 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/static_home_section_reservation"
+            android:text="@string/static_home_section_software"
             android:textColor="@color/car_text_primary"
             android:textSize="@dimen/text_lg"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvReservationMore"
+            android:id="@+id/tvSoftwareMore"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/static_home_view_more"
@@ -39,7 +39,7 @@
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rowNewGames"
+        android:id="@+id/rowSoftware"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:nestedScrollingEnabled="false"
