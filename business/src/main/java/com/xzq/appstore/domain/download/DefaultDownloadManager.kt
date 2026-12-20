@@ -15,6 +15,7 @@ import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.install.ApkArtifactAccess
+import com.xzq.appstore.domain.state.ACTIVE_INSTALL_STATUSES
 import com.xzq.appstore.domain.state.DownloadStatus
 import com.xzq.appstore.domain.state.InstallFailureRetry
 import com.xzq.appstore.domain.state.InstallStatus
@@ -490,7 +491,7 @@ class DefaultDownloadManager(
             markFailed(
                 appId = appId,
                 record = repository.getDownloadTask(appId),
-                errorCode = PLATFORM_UNSUPPORTED_ERROR_CODE,
+                errorCode = InstallFailureRetry.PLATFORM_UNSUPPORTED,
                 errorMessage = BusinessText.STATUS_PLATFORM_UNSUPPORTED,
             )
             return null
@@ -998,9 +999,6 @@ class DefaultDownloadManager(
     )
 
     private companion object {
-        val ACTIVE_INSTALL_STATUSES = setOf(InstallStatus.WAITING, InstallStatus.INSTALLING, InstallStatus.PENDING_USER_ACTION)
-        private const val PLATFORM_UNSUPPORTED_ERROR_CODE = "PLATFORM_UNSUPPORTED"
-
         /**
          * 下载侧产物级失败码：字节本身已被判定不可信，重试必须重新拉取。
          * REMOTE_FILE_CHANGED 在探测阶段已清分片，但 Range 响应校验失败路径不会清，统一在此兜底。

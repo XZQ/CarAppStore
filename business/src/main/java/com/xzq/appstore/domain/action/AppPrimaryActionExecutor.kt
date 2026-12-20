@@ -59,7 +59,7 @@ class AppPrimaryActionExecutor(
 
                     PrimaryAction.OPEN -> if (packageName == null || !appManager.openApp(packageName)) {
                         appManager.refreshInstalledApps()
-                        stateCenter.updateError(appId, BusinessText.OPEN_FAILED, "OPEN_FAILED")
+                        stateCenter.updateError(appId, BusinessText.OPEN_FAILED, OPEN_FAILED)
                     } else stateCenter.resetError(appId)
                     PrimaryAction.UPGRADE -> upgradeManager?.startUpgrade(appId)
                     PrimaryAction.UNSUPPORTED, PrimaryAction.DISABLED -> Unit
@@ -71,16 +71,24 @@ class AppPrimaryActionExecutor(
                 val message = BusinessText.ACTION_FAILED
                 when (action) {
                     PrimaryAction.DOWNLOAD, PrimaryAction.RETRY_DOWNLOAD, PrimaryAction.RESUME, PrimaryAction.PAUSE ->
-                        stateCenter.updateDownload(appId, DownloadStatus.FAILED, errorMessage = message, errorCode = "ACTION_FAILED")
-                    PrimaryAction.UPGRADE -> stateCenter.updateUpgrade(appId, UpgradeStatus.FAILED, errorMessage = message, errorCode = "ACTION_FAILED")
+                        stateCenter.updateDownload(appId, DownloadStatus.FAILED, errorMessage = message, errorCode = ACTION_FAILED)
+                    PrimaryAction.UPGRADE -> stateCenter.updateUpgrade(appId, UpgradeStatus.FAILED, errorMessage = message, errorCode = ACTION_FAILED)
                     PrimaryAction.INSTALL, PrimaryAction.RETRY_INSTALL -> {
                         if (stateCenter.snapshot(appId).installStatus == InstallStatus.INSTALLED) {
-                            stateCenter.updateError(appId, message, "ACTION_FAILED")
-                        } else stateCenter.updateInstall(appId, InstallStatus.FAILED, errorMessage = message, errorCode = "ACTION_FAILED")
+                            stateCenter.updateError(appId, message, ACTION_FAILED)
+                        } else stateCenter.updateInstall(appId, InstallStatus.FAILED, errorMessage = message, errorCode = ACTION_FAILED)
                     }
-                    else -> stateCenter.updateError(appId, message, "ACTION_FAILED")
+                    else -> stateCenter.updateError(appId, message, ACTION_FAILED)
                 }
             }
         }
+    }
+
+    private companion object {
+        /** 主动作自身抛异常时写入状态中心的稳定错误码。 */
+        private const val ACTION_FAILED = "ACTION_FAILED"
+
+        /** 打开应用失败时写入状态中心的稳定错误码。 */
+        private const val OPEN_FAILED = "OPEN_FAILED"
     }
 }

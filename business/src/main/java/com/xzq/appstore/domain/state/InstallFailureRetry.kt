@@ -1,5 +1,7 @@
 package com.xzq.appstore.domain.state
 
+import com.xzq.appstore.core.installer.InstallFailureCode
+
 /**
  * InstallFailureRetry 判断「安装失败后是否值得让用户点一次重试」。
  *
@@ -19,22 +21,22 @@ object InstallFailureRetry {
 
     /** 与本地 APK 内容绑定的终态失败，重新下载一份新产物才有意义。 */
     private val ARTIFACT_TERMINAL_CODES = setOf(
-        "APK_MISSING",
-        "APK_INVALID",
-        "APK_PACKAGE_MISMATCH",
-        "APK_VERSION_MISSING",
-        "APK_VERSION_MISMATCH",
-        "APK_SIGNER_MISSING",
-        "APK_SIGNER_MISMATCH",
-    )
+        InstallFailureCode.APK_MISSING,
+        InstallFailureCode.APK_INVALID,
+        InstallFailureCode.APK_PACKAGE_MISMATCH,
+        InstallFailureCode.APK_VERSION_MISSING,
+        InstallFailureCode.APK_VERSION_MISMATCH,
+        InstallFailureCode.APK_SIGNER_MISSING,
+        InstallFailureCode.APK_SIGNER_MISMATCH,
+    ).mapTo(mutableSetOf()) { it.name }
 
     /** 安装完成后与 PackageManager 事实不一致，属于环境异常，重试无意义。 */
     private val INSTALLED_FACT_MISMATCH_CODES = setOf(
-        "INSTALLED_PACKAGE_MISMATCH",
-        "INSTALLED_PACKAGE_NOT_FOUND",
-        "INSTALLED_VERSION_MISMATCH",
-        "INSTALLED_SIGNER_MISMATCH",
-    )
+        InstallFailureCode.INSTALLED_PACKAGE_MISMATCH,
+        InstallFailureCode.INSTALLED_PACKAGE_NOT_FOUND,
+        InstallFailureCode.INSTALLED_VERSION_MISMATCH,
+        InstallFailureCode.INSTALLED_SIGNER_MISMATCH,
+    ).mapTo(mutableSetOf()) { it.name }
 
     /** 本地产物不可用：应重新下载，而不是继续用同一份文件重试安装。 */
     fun requiresFreshArtifact(errorCode: String?): Boolean = errorCode in ARTIFACT_TERMINAL_CODES || errorCode in INSTALLED_FACT_MISMATCH_CODES

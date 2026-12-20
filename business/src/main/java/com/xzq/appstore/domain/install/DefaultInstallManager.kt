@@ -9,7 +9,9 @@ import com.xzq.appstore.core.tracker.EventTracker
 import com.xzq.appstore.data.model.ClientPlatformCapabilities
 import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.policy.PolicyCenter
+import com.xzq.appstore.domain.state.ACTIVE_INSTALL_STATUSES
 import com.xzq.appstore.domain.state.DownloadStatus
+import com.xzq.appstore.domain.state.InstallFailureRetry
 import com.xzq.appstore.domain.state.InstallStatus
 import com.xzq.appstore.domain.state.StateCenter
 import com.xzq.appstore.domain.text.BusinessText
@@ -74,7 +76,7 @@ class DefaultInstallManager(
                 appId,
                 InstallStatus.FAILED,
                 errorMessage = BusinessText.STATUS_PLATFORM_UNSUPPORTED,
-                errorCode = PLATFORM_UNSUPPORTED_ERROR_CODE,
+                errorCode = InstallFailureRetry.PLATFORM_UNSUPPORTED,
             )
             return
         }
@@ -270,10 +272,5 @@ class DefaultInstallManager(
         }
         // 最后统一清空错误展示，保证页面从失败态中退出来。
         stateCenter.resetError(appId)
-    }
-
-    private companion object {
-        private const val PLATFORM_UNSUPPORTED_ERROR_CODE = "PLATFORM_UNSUPPORTED"
-        val ACTIVE_INSTALL_STATUSES = setOf(InstallStatus.WAITING, InstallStatus.INSTALLING, InstallStatus.PENDING_USER_ACTION)
     }
 }

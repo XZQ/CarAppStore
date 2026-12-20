@@ -79,11 +79,6 @@ class DefaultStateCenter : StateCenter {
         }
     }
 
-    private companion object {
-        /** 正在进行中的安装阶段：系统事实还不能覆盖这些状态，避免打断用户刚发起的安装。 */
-        val ACTIVE_INSTALL_STATUSES = setOf(InstallStatus.WAITING, InstallStatus.PENDING_USER_ACTION, InstallStatus.INSTALLING)
-    }
-
     /** 更新下载维度状态，并保留未传入的历史字段。 */
     override fun updateDownload(appId: String, status: DownloadStatus, progress: Int?, localApkPath: String?, errorMessage: String?, errorCode: String?) {
         mutate(appId) {

@@ -30,3 +30,9 @@ data class AppState(
     /** 在列表和详情等界面展示的状态文案。 */
     val statusText: String = ModelText.STATUS_NOT_INSTALLED,
 )
+
+/**
+ * 正在进行中的安装阶段。系统事实不能覆盖这些状态（避免打断用户刚发起的安装），
+ * 下载中心的取消 / 删除命令遇到它们时也直接拒绝，避免把安装中的产物删掉。
+ */
+val ACTIVE_INSTALL_STATUSES: Set<InstallStatus> = setOf(InstallStatus.WAITING, InstallStatus.PENDING_USER_ACTION, InstallStatus.INSTALLING)
