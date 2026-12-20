@@ -89,9 +89,10 @@ function Assert-JavaSupportedByGradle {
 }
 
 function Find-ApkSigner {
-    $sdkRoot = $env:ANDROID_SDK_ROOT
+    # 与 AGP 和 tools/verification/check_build_env.py 保持同一顺序：ANDROID_HOME 优先，ANDROID_SDK_ROOT 只作兼容兜底。
+    $sdkRoot = $env:ANDROID_HOME
     if (-not $sdkRoot) {
-        $sdkRoot = $env:ANDROID_HOME
+        $sdkRoot = $env:ANDROID_SDK_ROOT
     }
     if (-not $sdkRoot) {
         $localProperties = Join-Path $repoRoot 'local.properties'
@@ -105,7 +106,7 @@ function Find-ApkSigner {
         }
     }
     if (-not $sdkRoot -or -not (Test-Path -LiteralPath $sdkRoot)) {
-        throw 'Android SDK path is unavailable. Configure ANDROID_SDK_ROOT or local.properties.'
+        throw 'Android SDK path is unavailable. Configure ANDROID_HOME or local.properties.'
     }
     # 预览版目录名（如 36.2.0-rc1）无法转换成 [version]：排序会报错且顺序不可靠，只考虑稳定版本号的目录。
     $candidate = Get-ChildItem -LiteralPath (Join-Path $sdkRoot 'build-tools') -Directory |
