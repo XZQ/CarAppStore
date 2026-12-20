@@ -512,8 +512,7 @@ class AppLocalDataSource(
         /** legacy fallback 临时文件后缀。 */
         const val LEGACY_TEMP_FILE_SUFFIX = ".tmp"
 
-        /** 默认下载分片数量。 */
-
+        /** 最近打开应用最多保留的数量。 */
         const val MAX_RECENTLY_OPENED_PACKAGES = 6
     }
 }

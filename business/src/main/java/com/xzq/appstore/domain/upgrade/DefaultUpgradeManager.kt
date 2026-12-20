@@ -314,8 +314,6 @@ class DefaultUpgradeManager(
                 }
                 // 安装器在进入会话前也会校验策略；两次校验之间策略刚好变化时，安装侧已记下拦截原因，
                 // 这里同样按策略拦截收敛，而不是笼统的「升级安装失败」。
-                // 安装器在进入会话前也会校验策略；两次校验之间策略刚好变化时，安装侧已记下拦截原因，
-                // 这里同样按策略拦截收敛，而不是笼统的「升级安装失败」。
                 InstallStatus.FAILED -> return@withTimeoutOrNull if (state.errorCode == POLICY_BLOCKED_CODE) {
                     InstallAwaitResult.POLICY_BLOCKED
                 } else {

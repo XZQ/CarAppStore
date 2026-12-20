@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
  * 2. 把 data / core / business 中的实现装配起来；
  * 3. 向 UI 壳层提供稳定的对象入口。
  *
- * 当前 M4 阶段先不把它继续拆成更细的 bootstrap/assembly 对象，
+ * 目前不把它继续拆成更细的 bootstrap/assembly 对象，
  * 但已经把文件路径等细节收敛到 AppStoragePaths，减少壳层中的散乱引用。
  */
 class AppContainer(context: Context) : AppServices {
@@ -176,7 +176,7 @@ class AppContainer(context: Context) : AppServices {
         }
     }
 
-    /** 全局策略中心。 */
+    /** 策略实时信号提供者；保留 lazy 委托，供 shutdown 判断是否已初始化再释放监听。 */
     private val runtimeSignalProviderDelegate = lazy {
         AndroidPolicyRuntimeSignalProvider(
             context = appContext,
@@ -198,8 +198,7 @@ class AppContainer(context: Context) : AppServices {
     }
     override val policyCenter: PolicyCenter by policyCenterDelegate
 
-    /** 下载执行器，当前优先走真实下载器，必要时回退模拟实现。 */
-    /** 下载执行器实例，供下载业务编排层复用。 */
+    /** 下载执行器：优先走真实下载器，下载源策略不允许真实 HTTP 时回退模拟实现。 */
     private val fileDownloader by lazy {
         RealFileDownloader(
             store = DownloadStore(storagePaths.downloadsDir),
@@ -261,8 +260,7 @@ class AppContainer(context: Context) : AppServices {
         )
     }
 
-    /** 安装执行器，当前优先走系统安装会话实现。 */
-    /** 安装执行器实例，供安装业务编排层复用。 */
+    /** 安装执行器：走系统安装会话实现，供安装与升级业务编排层复用。 */
     private val packageInstaller by lazy {
         RealPackageInstaller(
             sessionAdapter = packageInstallerSessionAdapter,
