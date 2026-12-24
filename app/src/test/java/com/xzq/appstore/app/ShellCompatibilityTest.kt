@@ -19,7 +19,7 @@ import com.xzq.appstore.common.ui.CatalogAppAdapter
 import com.xzq.appstore.common.ui.CatalogGridLayoutManager
 import com.xzq.appstore.data.model.AppViewData
 import com.xzq.appstore.databinding.ActivityMainBinding
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.feature.search.databinding.FragmentSearchBinding
 import org.junit.Assert.*
 import org.junit.Test

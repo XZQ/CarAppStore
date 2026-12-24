@@ -8,7 +8,7 @@ import com.xzq.appstore.data.model.DownloadPreferences
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.PolicySettings
-import com.xzq.appstore.domain.state.DownloadStatus
+import com.xzq.appstore.data.model.DownloadStatus
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.xzq.appstore.core.installer.InstallSessionStore
 import com.xzq.appstore.core.tracker.EventTracker
 import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.state.StateCenter
 import com.xzq.appstore.domain.upgrade.UpgradeManager
@@ -14,6 +15,8 @@ class InstallCenterViewModelFactory(
     private val appManager: AppManager,
     /** 提供安装任务实时状态。 */
     private val stateCenter: StateCenter,
+    /** 负责安装中心内「重新下载」主动作。 */
+    private val downloadManager: DownloadManager,
     /** 负责安装中心的安装动作。 */
     private val installManager: InstallManager,
     /** 负责安装后的升级状态检查。 */
@@ -26,6 +29,6 @@ class InstallCenterViewModelFactory(
     @Suppress("UNCHECKED_CAST")
     /** 创建安装中心 ViewModel。 */
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return InstallCenterViewModel(appManager, stateCenter, installManager, upgradeManager, installSessionStore, eventTracker) as T
+        return InstallCenterViewModel(appManager, stateCenter, downloadManager, installManager, upgradeManager, installSessionStore, eventTracker) as T
     }
 }

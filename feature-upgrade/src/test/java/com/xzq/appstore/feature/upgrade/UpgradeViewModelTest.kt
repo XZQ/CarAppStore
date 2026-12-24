@@ -3,14 +3,17 @@ package com.xzq.appstore.feature.upgrade
 import com.xzq.appstore.common.ui.StatusTone
 import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppViewData
+import com.xzq.appstore.data.model.DownloadPreferences
 import com.xzq.appstore.data.model.DownloadTaskViewData
 import com.xzq.appstore.data.model.InstallTaskViewData
 import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.data.model.UpgradeTaskViewData
 import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.download.DownloadManager
+import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.state.DefaultStateCenter
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.upgrade.UpgradeBatchResult
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.CancellationException
@@ -36,7 +39,11 @@ class UpgradeViewModelTest {
 
     @Test
     fun `load 有任务时会进入内容态`() = runTest {
-        val viewModel = UpgradeViewModel(appManager = FakeAppManager(), stateCenter = DefaultStateCenter(), upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher)
+        val viewModel = UpgradeViewModel(
+            appManager = FakeAppManager(), stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = RecordingInstallManager(),
+            upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher,
+        )
 
         viewModel.load()
         advanceUntilIdle()
@@ -51,13 +58,47 @@ class UpgradeViewModelTest {
     fun `onPrimaryClick 为升级动作时会发起升级`() = runTest {
         val appManager = FakeAppManager()
         val upgradeManager = RecordingUpgradeManager()
-        val viewModel = UpgradeViewModel(appManager = appManager, stateCenter = DefaultStateCenter(), upgradeManager = upgradeManager, ioDispatcher = mainDispatcherRule.dispatcher)
+        val viewModel = UpgradeViewModel(
+            appManager = appManager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = RecordingInstallManager(),
+            upgradeManager = upgradeManager, ioDispatcher = mainDispatcherRule.dispatcher,
+        )
 
         viewModel.onPrimaryClick(TEST_UPGRADE_TASK)
         advanceUntilIdle()
 
         assertEquals(TEST_UPGRADE_TASK.appId, upgradeManager.startedUpgradeAppId)
         assertNull(appManager.openedPackageName)
+    }
+
+    @Test
+    fun `onPrimaryClick 为重试安装动作时会发起安装`() = runTest {
+        val installManager = RecordingInstallManager()
+        val viewModel = UpgradeViewModel(
+            appManager = FakeAppManager(), stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = installManager,
+            upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.onPrimaryClick(TEST_UPGRADE_TASK.copy(primaryAction = PrimaryAction.RETRY_INSTALL))
+        advanceUntilIdle()
+
+        assertEquals(TEST_UPGRADE_TASK.appId, installManager.installedAppId)
+    }
+
+    @Test
+    fun `onPrimaryClick 为暂停动作时会暂停下载`() = runTest {
+        val downloadManager = RecordingDownloadManager()
+        val viewModel = UpgradeViewModel(
+            appManager = FakeAppManager(), stateCenter = DefaultStateCenter(),
+            downloadManager = downloadManager, installManager = RecordingInstallManager(),
+            upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.onPrimaryClick(TEST_UPGRADE_TASK.copy(primaryAction = PrimaryAction.PAUSE))
+        advanceUntilIdle()
+
+        assertEquals(TEST_UPGRADE_TASK.appId, downloadManager.pausedAppId)
     }
 
     @Test
@@ -73,7 +114,11 @@ class UpgradeViewModelTest {
             override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = listOf(failedTask, TEST_UPGRADE_TASK)
         }
         val upgradeManager = RecordingUpgradeManager()
-        val viewModel = UpgradeViewModel(appManager = appManager, stateCenter = DefaultStateCenter(), upgradeManager = upgradeManager, ioDispatcher = mainDispatcherRule.dispatcher)
+        val viewModel = UpgradeViewModel(
+            appManager = appManager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = RecordingInstallManager(),
+            upgradeManager = upgradeManager, ioDispatcher = mainDispatcherRule.dispatcher,
+        )
 
         viewModel.onRetryFailed()
         advanceUntilIdle()
@@ -85,7 +130,11 @@ class UpgradeViewModelTest {
     fun `onPrimaryClick 为打开动作时会打开应用`() = runTest {
         val appManager = FakeAppManager()
         val upgradeManager = RecordingUpgradeManager()
-        val viewModel = UpgradeViewModel(appManager = appManager, stateCenter = DefaultStateCenter(), upgradeManager = upgradeManager, ioDispatcher = mainDispatcherRule.dispatcher)
+        val viewModel = UpgradeViewModel(
+            appManager = appManager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = RecordingInstallManager(),
+            upgradeManager = upgradeManager, ioDispatcher = mainDispatcherRule.dispatcher,
+        )
 
         viewModel.onPrimaryClick(TEST_OPEN_TASK)
         advanceUntilIdle()
@@ -96,7 +145,11 @@ class UpgradeViewModelTest {
 
     @Test
     fun `load 失败时会进入错误态`() = runTest {
-        val viewModel = UpgradeViewModel(appManager = FailingAppManager(), stateCenter = DefaultStateCenter(), upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher)
+        val viewModel = UpgradeViewModel(
+            appManager = FailingAppManager(), stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = RecordingInstallManager(),
+            upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher,
+        )
 
         viewModel.load()
         advanceUntilIdle()
@@ -109,6 +162,7 @@ class UpgradeViewModelTest {
         val manager = FakeAppManager()
         val viewModel = UpgradeViewModel(
             appManager = manager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = RecordingInstallManager(),
             upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher,
         )
         manager.taskReadFailure = IllegalStateException("task storage unavailable")
@@ -127,6 +181,7 @@ class UpgradeViewModelTest {
         val manager = FakeAppManager().apply { taskReadFailure = CancellationException("screen closed") }
         val viewModel = UpgradeViewModel(
             appManager = manager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = RecordingInstallManager(),
             upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher,
         )
         viewModel.onStartAllRunnable()
@@ -139,6 +194,7 @@ class UpgradeViewModelTest {
         val manager = FakeAppManager().apply { taskReadFailure = CancellationException("screen closed") }
         val viewModel = UpgradeViewModel(
             appManager = manager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(), installManager = RecordingInstallManager(),
             upgradeManager = RecordingUpgradeManager(), ioDispatcher = mainDispatcherRule.dispatcher,
         )
         viewModel.load()
@@ -191,6 +247,48 @@ class UpgradeViewModelTest {
 
     private class FailingAppManager : FakeAppManager() {
         override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = error("upgrade tasks unavailable")
+    }
+
+    private class RecordingDownloadManager : DownloadManager {
+        /** 最近一次发起下载的应用。 */
+        var startedAppId: String? = null
+
+        /** 最近一次被暂停的应用。 */
+        var pausedAppId: String? = null
+
+        override suspend fun startDownload(appId: String) {
+            startedAppId = appId
+        }
+
+        override suspend fun pauseDownload(appId: String) {
+            pausedAppId = appId
+        }
+
+        override suspend fun resumeDownload(appId: String) = Unit
+
+        override suspend fun cancelDownload(appId: String) = Unit
+
+        override suspend fun removeTask(appId: String, clearFile: Boolean) = Unit
+
+        override suspend fun clearCompletedTasks(): Int = 0
+
+        override suspend fun retryFailedTasks(): Int = 0
+
+        override suspend fun getPreferences(): DownloadPreferences = DownloadPreferences()
+
+        override suspend fun updatePreferences(preferences: DownloadPreferences) = Unit
+    }
+
+    private class RecordingInstallManager : InstallManager {
+        /** 最近一次发起安装的应用。 */
+        var installedAppId: String? = null
+
+        override suspend fun install(appId: String): Boolean {
+            installedAppId = appId
+            return true
+        }
+
+        override suspend fun clearFailed(appId: String) = Unit
     }
 
     private class RecordingUpgradeManager : UpgradeManager {

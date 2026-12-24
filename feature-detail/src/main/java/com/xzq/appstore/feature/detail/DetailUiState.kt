@@ -3,7 +3,7 @@ package com.xzq.appstore.feature.detail
 import com.xzq.appstore.common.ui.StatusTone
 import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.ModelText
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 
 /**
  * DetailUiState 描述详情页需要渲染的全部界面状态。

@@ -4,6 +4,7 @@ import com.xzq.appstore.common.ui.StatusTone
 import com.xzq.appstore.core.installer.InstallSessionStore
 import com.xzq.appstore.data.model.AppDetail
 import com.xzq.appstore.data.model.AppViewData
+import com.xzq.appstore.data.model.DownloadPreferences
 import com.xzq.appstore.data.model.DownloadTaskViewData
 import com.xzq.appstore.data.model.InstallTaskViewData
 import com.xzq.appstore.data.model.SessionBucket
@@ -11,9 +12,10 @@ import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.data.model.UpgradeTaskViewData
 import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.state.DefaultStateCenter
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.upgrade.UpgradeBatchResult
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.CancellationException
@@ -42,6 +44,7 @@ class InstallCenterViewModelTest {
         val viewModel = InstallCenterViewModel(
             appManager = FakeAppManager(),
             stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
             installManager = RecordingInstallManager(),
             upgradeManager = RecordingUpgradeManager(),
             installSessionStore = InstallSessionStore(Files.createTempFile("install-center-load", ".json").toFile()),
@@ -63,6 +66,7 @@ class InstallCenterViewModelTest {
         val viewModel = InstallCenterViewModel(
             appManager = FakeAppManager(),
             stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
             installManager = installManager,
             upgradeManager = RecordingUpgradeManager(),
             installSessionStore = InstallSessionStore(Files.createTempFile("install-center", ".json").toFile()),
@@ -76,10 +80,30 @@ class InstallCenterViewModelTest {
     }
 
     @Test
+    fun `onPrimaryClick 为重新下载动作时会发起下载`() = runTest {
+        val downloadManager = RecordingDownloadManager()
+        val viewModel = InstallCenterViewModel(
+            appManager = FakeAppManager(),
+            stateCenter = DefaultStateCenter(),
+            downloadManager = downloadManager,
+            installManager = RecordingInstallManager(),
+            upgradeManager = RecordingUpgradeManager(),
+            installSessionStore = InstallSessionStore(Files.createTempFile("install-center-retry-download", ".json").toFile()),
+            ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.onPrimaryClick(TEST_RETRY_INSTALL_TASK.appId, PrimaryAction.RETRY_DOWNLOAD)
+        advanceUntilIdle()
+
+        assertEquals(TEST_RETRY_INSTALL_TASK.appId, downloadManager.startedAppId)
+    }
+
+    @Test
     fun `load 失败时会进入错误态`() = runTest {
         val viewModel = InstallCenterViewModel(
             appManager = FailingAppManager(),
             stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
             installManager = RecordingInstallManager(),
             upgradeManager = RecordingUpgradeManager(),
             installSessionStore = InstallSessionStore(Files.createTempFile("install-center-fail", ".json").toFile()),
@@ -97,6 +121,7 @@ class InstallCenterViewModelTest {
         val manager = FakeAppManager()
         val viewModel = InstallCenterViewModel(
             appManager = manager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
             installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(),
             installSessionStore = InstallSessionStore(Files.createTempFile("install-operation", ".json").toFile()),
             ioDispatcher = mainDispatcherRule.dispatcher,
@@ -117,6 +142,7 @@ class InstallCenterViewModelTest {
         val manager = FakeAppManager().apply { taskReadFailure = CancellationException("screen closed") }
         val viewModel = InstallCenterViewModel(
             appManager = manager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
             installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(),
             installSessionStore = InstallSessionStore(Files.createTempFile("install-operation", ".json").toFile()),
             ioDispatcher = mainDispatcherRule.dispatcher,
@@ -131,6 +157,7 @@ class InstallCenterViewModelTest {
         val manager = FakeAppManager().apply { taskReadFailure = CancellationException("screen closed") }
         val viewModel = InstallCenterViewModel(
             appManager = manager, stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
             installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(),
             installSessionStore = InstallSessionStore(Files.createTempFile("install-operation", ".json").toFile()),
             ioDispatcher = mainDispatcherRule.dispatcher,
@@ -179,6 +206,31 @@ class InstallCenterViewModelTest {
 
     private class FailingAppManager : FakeAppManager() {
         override suspend fun getInstallTasks(): List<InstallTaskViewData> = error("install tasks unavailable")
+    }
+
+    private class RecordingDownloadManager : DownloadManager {
+        /** 最近一次发起下载的应用。 */
+        var startedAppId: String? = null
+
+        override suspend fun startDownload(appId: String) {
+            startedAppId = appId
+        }
+
+        override suspend fun pauseDownload(appId: String) = Unit
+
+        override suspend fun resumeDownload(appId: String) = Unit
+
+        override suspend fun cancelDownload(appId: String) = Unit
+
+        override suspend fun removeTask(appId: String, clearFile: Boolean) = Unit
+
+        override suspend fun clearCompletedTasks(): Int = 0
+
+        override suspend fun retryFailedTasks(): Int = 0
+
+        override suspend fun getPreferences(): DownloadPreferences = DownloadPreferences()
+
+        override suspend fun updatePreferences(preferences: DownloadPreferences) = Unit
     }
 
     private class RecordingInstallManager : InstallManager {

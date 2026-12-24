@@ -213,7 +213,10 @@ class MainActivity : AppCompatActivity(), MainNavigator {
 
     /** 打开首页。 */
     override fun openHome() {
-        navigateTo(fragment = HomeFragment.newInstance(), titleRes = R.string.title_home, tag = TAG_HOME, selectedButton = binding.btnNavHome, addToBackStack = false)
+        navigateTo(
+            fragment = HomeFragment.newInstance(), titleRes = R.string.title_home,
+            tag = TAG_HOME, selectedButton = binding.btnNavHome, addToBackStack = false,
+        )
     }
 
     /** 打开下载中心。 */

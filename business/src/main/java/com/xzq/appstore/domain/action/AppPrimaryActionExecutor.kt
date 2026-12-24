@@ -5,11 +5,11 @@ import com.xzq.appstore.core.logger.AppLogger
 import com.xzq.appstore.domain.appmanager.AppManager
 import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.state.StateCenter
-import com.xzq.appstore.domain.state.DownloadStatus
-import com.xzq.appstore.domain.state.InstallStatus
-import com.xzq.appstore.domain.state.UpgradeStatus
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.UpgradeStatus
 import com.xzq.appstore.domain.text.BusinessText
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.CoroutineDispatcher
@@ -24,12 +24,12 @@ class AppPrimaryActionExecutor(
     /** 提供打开应用等应用级动作能力。 */
     private val appManager: AppManager,
     private val stateCenter: StateCenter,
-    /** 提供下载动作能力。 */
-    private val downloadManager: DownloadManager? = null,
+    /** 提供下载动作能力。缺失时下载类主动作会静默失效，因此强制注入。 */
+    private val downloadManager: DownloadManager,
     /** 提供安装动作能力。 */
-    private val installManager: InstallManager? = null,
+    private val installManager: InstallManager,
     /** 提供升级动作能力。 */
-    private val upgradeManager: UpgradeManager? = null,
+    private val upgradeManager: UpgradeManager,
     /** 记录用户点击行为。 */
     private val tracker: EventTracker = EventTracker(),
     /** 主动作执行使用的调度器；下载/安装/升级入口在调用上下文读取持久化与目录，统一切到 IO 避免阻塞主线程。 */
@@ -49,19 +49,19 @@ class AppPrimaryActionExecutor(
             try {
                 tracker.track("primary_click_${action.name.lowercase()}_$appId")
                 when (action) {
-                    PrimaryAction.DOWNLOAD, PrimaryAction.RETRY_DOWNLOAD -> downloadManager?.startDownload(appId)
-                    PrimaryAction.PAUSE -> downloadManager?.pauseDownload(appId)
-                    PrimaryAction.RESUME -> downloadManager?.resumeDownload(appId)
+                    PrimaryAction.DOWNLOAD, PrimaryAction.RETRY_DOWNLOAD -> downloadManager.startDownload(appId)
+                    PrimaryAction.PAUSE -> downloadManager.pauseDownload(appId)
+                    PrimaryAction.RESUME -> downloadManager.resumeDownload(appId)
                     PrimaryAction.INSTALL, PrimaryAction.RETRY_INSTALL -> {
-                        installManager?.install(appId)
-                        if (stateCenter.snapshot(appId).installStatus != InstallStatus.FAILED) upgradeManager?.checkUpgrade(appId)
+                        installManager.install(appId)
+                        if (stateCenter.snapshot(appId).installStatus != InstallStatus.FAILED) upgradeManager.checkUpgrade(appId)
                     }
 
                     PrimaryAction.OPEN -> if (packageName == null || !appManager.openApp(packageName)) {
                         appManager.refreshInstalledApps()
                         stateCenter.updateError(appId, BusinessText.OPEN_FAILED, OPEN_FAILED)
                     } else stateCenter.resetError(appId)
-                    PrimaryAction.UPGRADE -> upgradeManager?.startUpgrade(appId)
+                    PrimaryAction.UPGRADE -> upgradeManager.startUpgrade(appId)
                     PrimaryAction.UNSUPPORTED, PrimaryAction.DISABLED -> Unit
                 }
             } catch (canceled: CancellationException) {

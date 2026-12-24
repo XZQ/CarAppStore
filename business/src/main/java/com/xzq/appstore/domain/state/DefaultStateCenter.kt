@@ -1,5 +1,9 @@
 package com.xzq.appstore.domain.state
 
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.UpgradeStatus
+
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.ConcurrentHashMap

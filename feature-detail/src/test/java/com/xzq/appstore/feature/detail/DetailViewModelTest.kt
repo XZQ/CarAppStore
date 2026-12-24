@@ -14,8 +14,8 @@ import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.policy.PolicyResult
 import com.xzq.appstore.domain.state.DefaultStateCenter
-import com.xzq.appstore.domain.state.DownloadStatus
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.upgrade.UpgradeBatchResult
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.Dispatchers

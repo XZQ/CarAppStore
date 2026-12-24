@@ -12,10 +12,10 @@ import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.policy.PolicyCenter
-import com.xzq.appstore.domain.state.DownloadStatus
-import com.xzq.appstore.domain.state.InstallStatus
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
 import com.xzq.appstore.domain.state.StateCenter
-import com.xzq.appstore.domain.state.UpgradeStatus
+import com.xzq.appstore.data.model.UpgradeStatus
 import com.xzq.appstore.domain.text.BusinessText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
@@ -91,7 +91,9 @@ class DefaultUpgradeManager(
                 return@startBatchUpgrade UpgradeBatchResult(succeeded = succeeded, failed = failed, skipped = skipped)
             }
             // 与单任务升级一致：APK 已落盘时不再要求下载链路条件。
-            val policy = policyCenter.canUpgrade(appId, cachedTargetApk(appId) != null)
+            // 缓存校验含整包哈希与 archive 解析，这里算一次后连同策略判断一起传给编排器复用。
+            val cachedApk = CachedApkProbe(cachedTargetApk(appId))
+            val policy = policyCenter.canUpgrade(appId, cachedApk.path != null)
             if (!policy.allow) {
                 val reason = BusinessText.upgradeRestricted(policy.reason)
                 stateCenter.updateUpgrade(appId, UpgradeStatus.FAILED, errorMessage = reason)
@@ -100,7 +102,7 @@ class DefaultUpgradeManager(
             }
             // 同应用已有单任务升级在执行时跳过该应用并继续后续应用；
             // 不能把「执行中去重」误判为失败而中断整批。
-            if (!startUpgradeExclusive(appId)) {
+            if (!startUpgradeExclusive(appId, cachedApk)) {
                 skipped[appId] = BusinessText.STATUS_UPGRADING
                 continue
             }
@@ -121,21 +123,22 @@ class DefaultUpgradeManager(
      * 当前实现本质上是一个编排器：先下载，再安装，并通过轮询状态中心等待阶段完成。
      */
     override suspend fun startUpgrade(appId: String) {
-        startUpgradeExclusive(appId)
+        startUpgradeExclusive(appId, null)
     }
 
     /**
      * 获取同应用升级互斥锁后执行升级编排。
      *
+     * @param cachedApk 调用方已完成的缓存校验结果；null 表示由编排器自行校验
      * @return false 表示该应用已有升级任务在执行，本次调用被去重忽略
      */
-    private suspend fun startUpgradeExclusive(appId: String): Boolean {
+    private suspend fun startUpgradeExclusive(appId: String, cachedApk: CachedApkProbe?): Boolean {
         require(appId.isNotBlank()) { "appId 不能为空" }
         val lock = upgradeLocks.computeIfAbsent(appId) { Mutex() }
         if (!lock.tryLock()) return false
         var targetVersionCode = 0L
         try {
-            startUpgradeInternal(appId) { targetVersionCode = it }
+            startUpgradeInternal(appId, cachedApk) { targetVersionCode = it }
         } catch (canceled: CancellationException) {
             if (stateCenter.snapshot(appId).upgradeStatus == UpgradeStatus.UPGRADING) {
                 finishInterruptedUpgrade(appId, targetVersionCode, BusinessText.UPGRADE_INTERRUPTED, "UPGRADE_INTERRUPTED")
@@ -172,13 +175,13 @@ class DefaultUpgradeManager(
         }
     }
 
-    private suspend fun startUpgradeInternal(appId: String, onTargetChosen: (Long) -> Unit) {
+    private suspend fun startUpgradeInternal(appId: String, cachedApk: CachedApkProbe?, onTargetChosen: (Long) -> Unit) {
         if (!isCurrentPlatformSupported(appId)) {
             stateCenter.updateUpgrade(appId, UpgradeStatus.FAILED, errorMessage = BusinessText.STATUS_PLATFORM_UNSUPPORTED)
             return
         }
         // 升级前先做策略判断，APK 已落盘时跳过下载相关条件，避免 Wi-Fi 漂移等误拦已就绪任务。
-        val cachedApkPath = cachedTargetApk(appId)
+        val cachedApkPath = if (cachedApk != null) cachedApk.path else cachedTargetApk(appId)
         val policy = policyCenter.canUpgrade(appId, cachedApkPath != null)
         if (!policy.allow) {
             stateCenter.updateUpgrade(appId, UpgradeStatus.FAILED, errorMessage = BusinessText.upgradeRestricted(policy.reason))
@@ -360,6 +363,9 @@ class DefaultUpgradeManager(
     private enum class DownloadAwaitResult { COMPLETED, FAILED, INTERRUPTED, POLICY_BLOCKED }
 
     private enum class InstallAwaitResult { INSTALLED, FAILED, POLICY_BLOCKED }
+
+    /** 一次缓存校验的结果；用包装类型区分「已校验且无缓存」与「尚未校验」。 */
+    private class CachedApkProbe(val path: String?)
 
     private companion object {
         /** 与安装链路共用同一失败码，便于 UI 用同一套文案区分策略拦截。 */

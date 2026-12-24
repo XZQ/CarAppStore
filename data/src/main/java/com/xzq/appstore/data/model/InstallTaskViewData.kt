@@ -1,7 +1,7 @@
 package com.xzq.appstore.data.model
 
 import com.xzq.appstore.common.ui.StatusTone
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 
 data class InstallTaskViewData(
     /** 稳定的应用标识。 */

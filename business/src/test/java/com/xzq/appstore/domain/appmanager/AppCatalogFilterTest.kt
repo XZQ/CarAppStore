@@ -3,7 +3,7 @@ package com.xzq.appstore.domain.appmanager
 import com.xzq.appstore.common.navigation.CatalogSection
 import com.xzq.appstore.data.model.AppViewData
 import com.xzq.appstore.data.model.CatalogQuery
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

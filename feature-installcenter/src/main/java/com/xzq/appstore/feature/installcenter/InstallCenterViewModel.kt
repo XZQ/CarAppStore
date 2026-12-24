@@ -12,8 +12,9 @@ import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.domain.action.AppPrimaryActionExecutor
 import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.state.StateCenter
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,8 @@ class InstallCenterViewModel(
     private val appManager: AppManager,
     /** 用于监听全局安装状态变化。 */
     private val stateCenter: StateCenter,
+    /** 安装失败且产物不可信时，任务主动作会变成重新下载，安装中心必须能真正发起下载。 */
+    private val downloadManager: DownloadManager,
     /** 安装业务入口。 */
     private val installManager: InstallManager,
     /** 安装完成后的升级状态检查入口。 */
@@ -54,7 +57,15 @@ class InstallCenterViewModel(
     private var selectedSessionFilter: InstallSessionFilter = InstallSessionFilter.ALL
 
     /** 安装中心单项任务主动作分发器。 */
-    private val primaryActionExecutor = AppPrimaryActionExecutor(appManager = appManager, stateCenter = stateCenter, installManager = installManager, upgradeManager = upgradeManager, tracker = eventTracker, ioDispatcher = ioDispatcher)
+    private val primaryActionExecutor = AppPrimaryActionExecutor(
+        appManager = appManager,
+        stateCenter = stateCenter,
+        downloadManager = downloadManager,
+        installManager = installManager,
+        upgradeManager = upgradeManager,
+        tracker = eventTracker,
+        ioDispatcher = ioDispatcher,
+    )
 
     /** 初始化页面并开始观察安装状态变化。 */
     fun load() {
@@ -115,7 +126,11 @@ class InstallCenterViewModel(
     fun onRetryRetryableSessions() {
         launchOperation {
             withContext(ioDispatcher) {
-                installSessionStore.getRetryableSessions().map { it.appId }.distinct().forEach { primaryActionExecutor.execute(it, PrimaryAction.RETRY_INSTALL) }
+                // 会话可重试不代表产物可信：产物终态失败按 StateReducer 必须重新下载，
+                // 平台 / 系统能力缺失直接置灰，不能一律强行重试安装。
+                installSessionStore.getRetryableSessions().map { it.appId }.distinct().forEach { appId ->
+                    primaryActionExecutor.execute(appId, stateCenter.snapshot(appId).primaryAction)
+                }
             }
             refresh()
         }

@@ -110,7 +110,7 @@ abstract class BaseTaskCenterFragment : BaseFragment() {
         failureBinding.root.visibility = if (showPanel) View.VISIBLE else View.GONE
         // 失败面板只负责展示当前失败批次的集中处理入口。
         failureBinding.tvFailureTitle.text = TaskCenterUiFormatter.failurePanelTitle(centerName, failedCount)
-        failureBinding.tvFailureDesc.text = TaskCenterUiFormatter.failurePanelMessage(centerName)
+        failureBinding.tvFailureDesc.text = TaskCenterUiFormatter.failurePanelMessage()
         failureBinding.tvFailureHint.text = TaskCenterUiFormatter.failurePanelHint(centerName)
         failureBinding.btnFailurePrimary.text = primaryText
         failureBinding.btnFailureSecondary.text = secondaryText

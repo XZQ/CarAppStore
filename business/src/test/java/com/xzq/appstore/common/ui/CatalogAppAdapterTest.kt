@@ -10,7 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.test.core.app.ApplicationProvider
 import com.xzq.appstore.common.R
 import com.xzq.appstore.data.model.AppViewData
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith

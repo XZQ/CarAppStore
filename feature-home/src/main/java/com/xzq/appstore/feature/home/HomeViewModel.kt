@@ -98,7 +98,6 @@ class HomeViewModel(
         runCatching {
             withContext(ioDispatcher) {
                 val apps = appManager.getHomeApps()
-                // recentApps 暂无渲染消费方，不在每次刷新（下载期间 300ms 采样）里白做目录+包查询 IO。
                 HomeUiState(
                     apps = apps,
                     policyPrompt = appManager.getPolicyPrompt(),

@@ -88,7 +88,7 @@ object TaskCenterUiFormatter {
     fun failurePanelTitle(centerName: String, failedCount: Int): String = TaskCenterText.failurePanelTitle(centerName, failedCount)
 
     /** 生成失败面板描述。 */
-    fun failurePanelMessage(centerName: String): String = TaskCenterText.FAILURE_MESSAGE
+    fun failurePanelMessage(): String = TaskCenterText.FAILURE_MESSAGE
 
     /** 生成失败面板提示。 */
     fun failurePanelHint(centerName: String): String = TaskCenterText.failurePanelHint(centerName)

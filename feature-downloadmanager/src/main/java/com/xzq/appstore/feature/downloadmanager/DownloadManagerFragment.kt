@@ -10,6 +10,7 @@ import com.xzq.appstore.feature.downloadmanager.R as FeatureR
 import androidx.fragment.app.viewModels
 import com.xzq.appstore.common.R
 import com.xzq.appstore.common.base.BaseTaskCenterFragment
+import com.xzq.appstore.common.ui.InstallTaskAdapter
 import com.xzq.appstore.common.ui.TaskCenterUiFormatter
 import com.xzq.appstore.data.model.TaskCenterActionUiState
 import com.xzq.appstore.data.model.TaskCenterEmptyUiState

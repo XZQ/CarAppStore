@@ -12,7 +12,7 @@ import com.xzq.appstore.data.model.UpgradeTaskViewData
 import com.xzq.appstore.domain.appmanager.AppManager
 import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.upgrade.UpgradeBatchResult
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.runBlocking
@@ -28,7 +28,9 @@ class AppPrimaryActionExecutorTest {
     @Test
     fun `failed open produces feedback and refreshes system facts`() = runBlocking {
         val manager = FakeAppManager().apply { openResult = false }
-        val executor = AppPrimaryActionExecutor(manager, stateCenter, logger = logger)
+        val executor = AppPrimaryActionExecutor(
+            manager, stateCenter, RecordingDownloadManager(), RecordingInstallManager(), RecordingUpgradeManager(), logger = logger,
+        )
         executor.execute(TEST_OPEN_APP.appId, PrimaryAction.OPEN, TEST_OPEN_APP.packageName)
         assertEquals("OPEN_FAILED", stateCenter.snapshot(TEST_OPEN_APP.appId).errorCode)
         assertEquals(1, manager.refreshCount)
@@ -84,7 +86,10 @@ class AppPrimaryActionExecutorTest {
     @Test
     fun `RESUME 动作会恢复下载`() = runBlocking {
         val downloadManager = RecordingDownloadManager()
-        val executor = AppPrimaryActionExecutor(appManager = FakeAppManager(), stateCenter = stateCenter, logger = logger, downloadManager = downloadManager)
+        val executor = AppPrimaryActionExecutor(
+            appManager = FakeAppManager(), stateCenter = stateCenter, downloadManager = downloadManager,
+            installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(), logger = logger,
+        )
 
         executor.execute(appId = TEST_RESUME_APP.appId, action = PrimaryAction.RESUME, packageName = TEST_RESUME_APP.packageName)
 
@@ -94,7 +99,10 @@ class AppPrimaryActionExecutorTest {
     @Test
     fun `UPGRADE 动作会启动升级`() = runBlocking {
         val upgradeManager = RecordingUpgradeManager()
-        val executor = AppPrimaryActionExecutor(appManager = FakeAppManager(), stateCenter = stateCenter, logger = logger, upgradeManager = upgradeManager)
+        val executor = AppPrimaryActionExecutor(
+            appManager = FakeAppManager(), stateCenter = stateCenter, downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(), upgradeManager = upgradeManager, logger = logger,
+        )
 
         executor.execute(appId = TEST_UPGRADE_APP.appId, action = PrimaryAction.UPGRADE, packageName = TEST_UPGRADE_APP.packageName)
 
@@ -104,7 +112,10 @@ class AppPrimaryActionExecutorTest {
     @Test
     fun `execute records primary click event`() = runBlocking {
         val tracker = RecordingTracker()
-        val executor = AppPrimaryActionExecutor(appManager = FakeAppManager(), stateCenter = stateCenter, logger = logger, downloadManager = RecordingDownloadManager(), tracker = tracker)
+        val executor = AppPrimaryActionExecutor(
+            appManager = FakeAppManager(), stateCenter = stateCenter, downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(), tracker = tracker, logger = logger,
+        )
 
         executor.execute(appId = TEST_DOWNLOAD_APP.appId, action = PrimaryAction.DOWNLOAD, packageName = TEST_DOWNLOAD_APP.packageName)
 
@@ -117,7 +128,10 @@ class AppPrimaryActionExecutorTest {
             errorForStart = IllegalStateException("network down")
         }
         val installManager = RecordingInstallManager()
-        val executor = AppPrimaryActionExecutor(appManager = FakeAppManager(), stateCenter = stateCenter, logger = logger, downloadManager = downloadManager, installManager = installManager)
+        val executor = AppPrimaryActionExecutor(
+            appManager = FakeAppManager(), stateCenter = stateCenter, downloadManager = downloadManager,
+            installManager = installManager, upgradeManager = RecordingUpgradeManager(), logger = logger,
+        )
 
         executor.execute(appId = TEST_DOWNLOAD_APP.appId, action = PrimaryAction.DOWNLOAD, packageName = TEST_DOWNLOAD_APP.packageName)
         assertEquals("ACTION_FAILED", stateCenter.snapshot(TEST_DOWNLOAD_APP.appId).errorCode)
@@ -129,7 +143,10 @@ class AppPrimaryActionExecutorTest {
     @Test(expected = kotlinx.coroutines.CancellationException::class)
     fun `action cancellation propagates without failure state`() = runBlocking {
         val downloadManager = RecordingDownloadManager().apply { errorForStart = kotlinx.coroutines.CancellationException("canceled") }
-        val executor = AppPrimaryActionExecutor(appManager = FakeAppManager(), stateCenter = stateCenter, logger = logger, downloadManager = downloadManager)
+        val executor = AppPrimaryActionExecutor(
+            appManager = FakeAppManager(), stateCenter = stateCenter, downloadManager = downloadManager,
+            installManager = RecordingInstallManager(), upgradeManager = RecordingUpgradeManager(), logger = logger,
+        )
         try { executor.execute(TEST_DOWNLOAD_APP.appId, PrimaryAction.DOWNLOAD) } finally {
             assertEquals(null, stateCenter.snapshot(TEST_DOWNLOAD_APP.appId).errorCode)
         }

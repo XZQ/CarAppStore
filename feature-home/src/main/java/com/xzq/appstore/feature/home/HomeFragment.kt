@@ -95,7 +95,10 @@ class HomeFragment : BaseFragment() {
     private fun setupLists() {
         listOf(HomeR.id.listTodayRecommend, HomeR.id.listHotRank, HomeR.id.rowHotGames, HomeR.id.rowSoftware).forEach { id ->
             val horizontal = id == HomeR.id.rowHotGames || id == HomeR.id.rowSoftware
-            val adapter = HomeAdapter(viewModel::onPrimaryClick, { navigator.openDetail(it.appId) }, showRank = id == HomeR.id.listHotRank, compact = horizontal)
+            val adapter = HomeAdapter(
+                viewModel::onPrimaryClick, { navigator.openDetail(it.appId) },
+                showRank = id == HomeR.id.listHotRank, compact = horizontal,
+            )
             adapters[id] = adapter
             findView<RecyclerView>(id).apply {
                 layoutManager = LinearLayoutManager(context, if (horizontal) RecyclerView.HORIZONTAL else RecyclerView.VERTICAL, false)

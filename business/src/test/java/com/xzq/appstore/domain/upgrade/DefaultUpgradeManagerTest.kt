@@ -31,9 +31,9 @@ import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.policy.PolicyResult
 import com.xzq.appstore.domain.state.DefaultStateCenter
-import com.xzq.appstore.domain.state.DownloadStatus
-import com.xzq.appstore.domain.state.InstallStatus
-import com.xzq.appstore.domain.state.UpgradeStatus
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.UpgradeStatus
 import com.xzq.appstore.domain.text.BusinessText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CompletableDeferred
@@ -719,7 +719,8 @@ class DefaultUpgradeManagerTest {
         override suspend fun getAppDetail(appId: String) = AppDetail(
             appId = appId, packageName = "com.nio.$appId", name = "App $appId",
             supportedPlatforms = supportedPlatforms,
-            description = "", versionName = "2.0.0", versionCode = 2L, signerCertificateSha256 = listOf("test-signer"), apkUrl = "https://example.com/$appId.apk",
+            description = "", versionName = "2.0.0", versionCode = 2L,
+            signerCertificateSha256 = listOf("test-signer"), apkUrl = "https://example.com/$appId.apk",
             checksumType = "SHA-256", checksumValue = checksumValue,
         )
 

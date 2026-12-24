@@ -2,7 +2,7 @@ package com.xzq.appstore.data.local.mapper
 
 import com.xzq.appstore.data.local.entity.DownloadTaskEntity
 import com.xzq.appstore.data.model.DownloadTaskRecord
-import com.xzq.appstore.domain.state.DownloadStatus
+import com.xzq.appstore.data.model.DownloadStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

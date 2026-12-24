@@ -20,6 +20,8 @@ MIN_JAVA_MAJOR = 21
 MAX_JAVA_MAJOR = 24
 BASELINE_JAVA_MAJOR = 21
 REQUIRED_COMPILE_SDK = 36
+# 与 .github/workflows/android-ci.yml 安装的 build-tools 保持一致。
+REQUIRED_BUILD_TOOLS = "36.1.0"
 
 OK = "OK"
 WARN = "WARN"
@@ -225,15 +227,29 @@ def check_environment(root: Path, env: dict | None = None, java_probe=None) -> R
         else:
             report.checks.append(Check(
                 "SDK Platform", FAIL, f"缺少 platforms/android-{REQUIRED_COMPILE_SDK}（compileSdk = {REQUIRED_COMPILE_SDK}）",
-                f'sdkmanager "platforms;android-{REQUIRED_COMPILE_SDK}" "build-tools;36.0.0"',
+                f'sdkmanager "platforms;android-{REQUIRED_COMPILE_SDK}" "build-tools;{REQUIRED_BUILD_TOOLS}"',
             ))
-        for name, folder in (("SDK Build Tools", "build-tools"), ("SDK Platform Tools", "platform-tools")):
-            if (sdk / folder).is_dir():
-                report.checks.append(Check(name, OK, f"{folder}/ 已安装"))
+        if (sdk / "platform-tools").is_dir():
+            report.checks.append(Check("SDK Platform Tools", OK, "platform-tools/ 已安装"))
+        else:
+            report.checks.append(Check("SDK Platform Tools", WARN, "未找到 platform-tools/", 'sdkmanager "platform-tools"'))
+        build_tools = sdk / "build-tools"
+        if not build_tools.is_dir():
+            report.checks.append(Check(
+                "SDK Build Tools", WARN, "未找到 build-tools/",
+                f'sdkmanager "build-tools;{REQUIRED_BUILD_TOOLS}"',
+            ))
+        else:
+            # glob 遇到不可读目录不会抛异常，保持「只诊断、不崩溃」的约定。
+            installed = sorted(entry.name for entry in build_tools.glob("*") if entry.is_dir())
+            matching = [item for item in installed if item.startswith(f"{REQUIRED_COMPILE_SDK}.")]
+            if matching:
+                report.checks.append(Check("SDK Build Tools", OK, f"build-tools/ 已安装：{', '.join(matching)}"))
             else:
                 report.checks.append(Check(
-                    name, WARN, f"未找到 {folder}/",
-                    f'sdkmanager "build-tools;36.0.0"' if folder == "build-tools" else 'sdkmanager "platform-tools"',
+                    "SDK Build Tools", WARN,
+                    f"build-tools/ 下没有 {REQUIRED_COMPILE_SDK}.x 版本（现有：{', '.join(installed) or '无'}）",
+                    f'sdkmanager "build-tools;{REQUIRED_BUILD_TOOLS}"',
                 ))
 
     has_local_properties = (root / "local.properties").is_file()

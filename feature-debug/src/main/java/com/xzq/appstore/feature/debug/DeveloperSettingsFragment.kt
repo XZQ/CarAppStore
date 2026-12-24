@@ -8,14 +8,19 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
 import com.xzq.appstore.common.R
 import com.xzq.appstore.common.base.BaseFragment
 import com.xzq.appstore.common.grayscale.GrayscaleHeaderStore
+import com.xzq.appstore.core.tracker.FileEventTracker
 import com.xzq.appstore.data.BuildConfig
 import com.xzq.appstore.data.downloadenv.DownloadEnvironment
 import com.xzq.appstore.data.downloadenv.DownloadEnvironmentConfig
 import com.xzq.appstore.data.downloadenv.DownloadEnvironmentEntry
 import com.xzq.appstore.feature.debug.databinding.FragmentDeveloperSettingsBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DeveloperSettingsFragment : BaseFragment() {
     private var _binding: FragmentDeveloperSettingsBinding? = null
@@ -187,13 +192,19 @@ class DeveloperSettingsFragment : BaseFragment() {
 
     private fun renderEventLogStatus() {
         val context = context ?: return
-        val file = eventLogFile(context)
-        val lineCount = if (file.exists()) file.useLines(Charsets.UTF_8) { lines -> lines.count() } else 0
-        val sizeKb = if (file.exists()) (file.length() + BYTES_PER_KB - 1) / BYTES_PER_KB else 0
-        binding.includeCachePanel.tvEventLogStatus.text = getString(R.string.ui_debug_event_log_status_format, lineCount, sizeKb)
+        val cachePanel = binding.includeCachePanel
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (lineCount, sizeKb) = withContext(Dispatchers.IO) {
+                val file = eventLogFile(context)
+                val lines = if (file.exists()) file.useLines(Charsets.UTF_8) { it.count() } else 0
+                val kilobytes = if (file.exists()) (file.length() + BYTES_PER_KB - 1) / BYTES_PER_KB else 0L
+                lines to kilobytes
+            }
+            cachePanel.tvEventLogStatus.text = getString(R.string.ui_debug_event_log_status_format, lineCount, sizeKb)
+        }
     }
 
-    private fun eventLogFile(context: Context) = context.filesDir.resolve(EVENT_LOG_FILE_NAME)
+    private fun eventLogFile(context: Context) = context.filesDir.resolve(FileEventTracker.DEFAULT_EVENT_LOG_FILE_NAME)
 
     /** 兼容 API 26/27 的版本号读取。 */
     private fun readVersionCode(packageInfo: PackageInfo): Long {
@@ -224,33 +235,39 @@ class DeveloperSettingsFragment : BaseFragment() {
     private fun renderAnalytics() {
         val context = context ?: return
         val analyticsBinding = binding.includeAnalyticsPanel
-        val file = eventLogFile(context)
-        if (!file.exists()) {
-            analyticsBinding.tvAnalyticsSummary.text = getString(R.string.ui_debug_analytics_empty)
-            analyticsBinding.tvAnalyticsBreakdown.visibility = View.GONE
-            return
-        }
-        val counts = LinkedHashMap<String, Int>()
-        var total = 0
-        file.useLines(Charsets.UTF_8) { lines ->
-            for (raw in lines) {
-                val payload = raw.substringAfter('\t')
-                if (payload.isBlank()) {
-                    continue
+        viewLifecycleOwner.lifecycleScope.launch {
+            val report = withContext(Dispatchers.IO) {
+                val file = eventLogFile(context)
+                if (!file.exists()) return@withContext null
+                val counts = LinkedHashMap<String, Int>()
+                var total = 0
+                file.useLines(Charsets.UTF_8) { lines ->
+                    for (raw in lines) {
+                        val payload = raw.substringAfter('\t')
+                        if (payload.isBlank()) {
+                            continue
+                        }
+                        total++
+                        val category = normalizeEventCategory(payload)
+                        counts[category] = counts.getOrDefault(category, 0) + 1
+                    }
                 }
-                total++
-                val category = normalizeEventCategory(payload)
-                counts[category] = counts.getOrDefault(category, 0) + 1
+                total to counts.entries.sortedByDescending { it.value }.take(ANALYTICS_TOP_LIMIT)
             }
+            if (report == null) {
+                analyticsBinding.tvAnalyticsSummary.text = getString(R.string.ui_debug_analytics_empty)
+                analyticsBinding.tvAnalyticsBreakdown.visibility = View.GONE
+                return@launch
+            }
+            val (total, top) = report
+            analyticsBinding.tvAnalyticsSummary.text = getString(R.string.ui_debug_analytics_total_format, total)
+            if (top.isEmpty()) {
+                analyticsBinding.tvAnalyticsBreakdown.visibility = View.GONE
+                return@launch
+            }
+            analyticsBinding.tvAnalyticsBreakdown.text = top.joinToString(separator = "\n") { "- ${it.key}: ${it.value}" }
+            analyticsBinding.tvAnalyticsBreakdown.visibility = View.VISIBLE
         }
-        analyticsBinding.tvAnalyticsSummary.text = getString(R.string.ui_debug_analytics_total_format, total)
-        val top = counts.entries.sortedByDescending { it.value }.take(8)
-        if (top.isEmpty()) {
-            analyticsBinding.tvAnalyticsBreakdown.visibility = View.GONE
-            return
-        }
-        analyticsBinding.tvAnalyticsBreakdown.text = top.joinToString(separator = "\n") { "- ${it.key}: ${it.value}" }
-        analyticsBinding.tvAnalyticsBreakdown.visibility = View.VISIBLE
     }
 
     /** 将原始事件归一化为稳定分类：末尾为包名的尾段（含 '.'）会被剥离。 */
@@ -308,8 +325,10 @@ class DeveloperSettingsFragment : BaseFragment() {
     }
 
     companion object {
-        private const val EVENT_LOG_FILE_NAME = "event_log.tsv"
         private const val BYTES_PER_KB = 1024L
+
+        /** 埋点看板最多展示的分类条数。 */
+        private const val ANALYTICS_TOP_LIMIT = 8
 
         /** 生产目录允许的鉴权模式，与 verifyProductionConfig 保持一致。 */
         private val SUPPORTED_CATALOG_AUTH_MODES = setOf("PUBLIC", "RUNTIME")

@@ -11,7 +11,7 @@ import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.platform.resolvePlatformPrimaryAction
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.state.StateCenter
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.text.BusinessText
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.CoroutineDispatcher

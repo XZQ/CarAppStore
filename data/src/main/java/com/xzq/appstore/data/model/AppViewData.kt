@@ -1,7 +1,7 @@
 package com.xzq.appstore.data.model
 
 import com.xzq.appstore.common.ui.StatusTone
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 
 /**
  * AppViewData 是页面直接消费的应用卡片展示模型。

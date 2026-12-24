@@ -37,7 +37,8 @@ class LocalDownloadEnvironmentProvider(
         if (!environmentSwitchingAllowed) {
             return defaultEnvironment
         }
-        val raw = localStoreFacade.getSetting(LocalStoreKeys.DOWNLOAD_ENVIRONMENT)?.value ?: preferences.getString(KEY_ENV, defaultEnvironment.name) ?: defaultEnvironment.name
+        val stored = localStoreFacade.getSetting(LocalStoreKeys.DOWNLOAD_ENVIRONMENT)?.value
+        val raw = stored ?: preferences.getString(KEY_ENV, defaultEnvironment.name) ?: defaultEnvironment.name
         return runCatching { DownloadEnvironment.valueOf(raw) }.getOrElse { defaultEnvironment }
     }
 

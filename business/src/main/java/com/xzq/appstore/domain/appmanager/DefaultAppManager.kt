@@ -20,11 +20,11 @@ import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.platform.resolvePlatformPrimaryAction
 import com.xzq.appstore.domain.state.AppState
-import com.xzq.appstore.domain.state.DownloadStatus
-import com.xzq.appstore.domain.state.InstallStatus
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.state.StateCenter
-import com.xzq.appstore.domain.state.UpgradeStatus
+import com.xzq.appstore.data.model.UpgradeStatus
 import com.xzq.appstore.domain.text.BusinessText
 import com.xzq.appstore.core.installer.InstallSessionRecord
 import java.io.File

@@ -12,7 +12,7 @@ import com.xzq.appstore.data.model.DownloadPreferences
 import com.xzq.appstore.data.model.DownloadTaskRecord
 import com.xzq.appstore.data.model.InstalledApp
 import com.xzq.appstore.data.model.PolicySettings
-import com.xzq.appstore.domain.state.DownloadStatus
+import com.xzq.appstore.data.model.DownloadStatus
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -94,7 +94,10 @@ class AppLocalDataSource(
     fun saveInstalledApp(app: InstalledApp) = legacyStoreLock.withLock {
         installedApps.removeAll { it.appId == app.appId }
         installedApps.add(app)
-        localStoreFacade.saveInstalledApp(InstalledAppEntity(appId = app.appId, packageName = app.packageName, name = app.name, versionName = app.versionName, versionCode = app.versionCode))
+        localStoreFacade.saveInstalledApp(InstalledAppEntity(
+            appId = app.appId, packageName = app.packageName, name = app.name,
+            versionName = app.versionName, versionCode = app.versionCode,
+        ))
         persistLocked()
     }
 
@@ -161,8 +164,11 @@ class AppLocalDataSource(
         val facadeKey = LocalStoreKeys.stagedUpgrade(appId)
         val facadeValue = localStoreFacade.getSetting(facadeKey)?.value
         val legacyValue = stagedUpgradeVersions.remove(appId)
-        localStoreFacade.removeSetting(facadeKey)
-        persistLocked()
+        // 安装失败等路径会无条件调用本方法；没有 staged 值时跳过两次全量重写。
+        if (facadeValue != null || legacyValue != null) {
+            localStoreFacade.removeSetting(facadeKey)
+            persistLocked()
+        }
         facadeValue ?: legacyValue
     }
 

@@ -9,7 +9,7 @@ import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.UpgradeTaskViewData
 import com.xzq.appstore.domain.appmanager.AppManager
 import com.xzq.appstore.domain.state.DefaultStateCenter
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,7 +33,10 @@ class MyAppViewModelTest {
 
     @Test
     fun `load 有应用时会进入内容态`() = runTest {
-        val viewModel = MyAppViewModel(appManager = FakeAppManager(apps = listOf(TEST_APP)), stateCenter = DefaultStateCenter(), ioDispatcher = mainDispatcherRule.dispatcher)
+        val viewModel = MyAppViewModel(
+            appManager = FakeAppManager(apps = listOf(TEST_APP)),
+            stateCenter = DefaultStateCenter(), ioDispatcher = mainDispatcherRule.dispatcher,
+        )
 
         viewModel.load()
         advanceUntilIdle()

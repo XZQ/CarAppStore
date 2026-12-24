@@ -1,6 +1,6 @@
 package com.xzq.appstore.data.model
 
-import com.xzq.appstore.domain.state.DownloadStatus
+import com.xzq.appstore.data.model.DownloadStatus
 
 /**
  * DownloadTaskRecord 描述数据层持久化的下载任务记录。

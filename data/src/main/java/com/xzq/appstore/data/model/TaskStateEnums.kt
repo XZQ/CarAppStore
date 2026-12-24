@@ -1,4 +1,4 @@
-package com.xzq.appstore.domain.state
+package com.xzq.appstore.data.model
 
 enum class DownloadStatus {
     /** 无下载任务。 */

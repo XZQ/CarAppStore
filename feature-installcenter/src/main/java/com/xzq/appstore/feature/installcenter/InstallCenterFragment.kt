@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.viewModels
 import com.xzq.appstore.common.R
 import com.xzq.appstore.common.base.BaseTaskCenterFragment
+import com.xzq.appstore.common.ui.InstallTaskAdapter
 import com.xzq.appstore.common.ui.TaskCenterText
 import com.xzq.appstore.common.ui.TaskCenterUiFormatter
 import com.xzq.appstore.data.model.TaskCenterActionUiState
@@ -30,6 +31,7 @@ class InstallCenterFragment : BaseTaskCenterFragment() {
         InstallCenterViewModelFactory(
             appServices.appManager,
             appServices.stateCenter,
+            appServices.downloadManager,
             appServices.installManager,
             appServices.upgradeManager,
             appServices.installSessionStore,

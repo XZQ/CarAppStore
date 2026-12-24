@@ -13,7 +13,7 @@ import com.xzq.appstore.domain.appmanager.AppManager
 import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.policy.PolicyCenter
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.state.StateCenter
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.CoroutineDispatcher
@@ -97,7 +97,14 @@ class DownloadManagerViewModel(
     /** 处理下载任务二级按钮点击。 */
     fun onSecondaryClick(item: DownloadTaskViewData) {
         launchOperation {
-            withContext(ioDispatcher) { downloadManager.removeTask(item.appId, clearFile = true) }
+            withContext(ioDispatcher) {
+                // 文案与行为必须一一对应：「取消任务」保留记录置为已取消，
+                // 「清理安装包」「删除任务」才连同记录一起移除。
+                when (item.overallStatus) {
+                    TaskOverallStatus.PENDING, TaskOverallStatus.ACTIVE -> downloadManager.cancelDownload(item.appId)
+                    TaskOverallStatus.COMPLETED, TaskOverallStatus.FAILED -> downloadManager.removeTask(item.appId, clearFile = true)
+                }
+            }
             refresh()
         }
     }

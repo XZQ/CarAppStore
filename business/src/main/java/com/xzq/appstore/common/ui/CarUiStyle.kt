@@ -9,10 +9,10 @@ import com.xzq.appstore.common.R
 
 import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.domain.state.AppState
-import com.xzq.appstore.domain.state.DownloadStatus
-import com.xzq.appstore.domain.state.InstallStatus
-import com.xzq.appstore.domain.state.PrimaryAction
-import com.xzq.appstore.domain.state.UpgradeStatus
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.PrimaryAction
+import com.xzq.appstore.data.model.UpgradeStatus
 
 enum class ActionTone {
     /** 主按钮色调。 */

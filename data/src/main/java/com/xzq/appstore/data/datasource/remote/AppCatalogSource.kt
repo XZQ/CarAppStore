@@ -164,7 +164,7 @@ class ResilientAppCatalogSource(
                 if (metadata.requestFingerprint != fingerprint || !target.exists()) return@withContext null
                 val body = target.readText(Charsets.UTF_8)
                 if (metadata.bodySha256 != AppCatalogCacheIdentity.bodySha256(body)) return@withContext null
-                CachedCatalog(body, loader.parse(body), metadata)
+                CachedCatalog(loader.parse(body), metadata)
             }
         } catch (canceled: CancellationException) {
             throw canceled
@@ -221,7 +221,6 @@ class ResilientAppCatalogSource(
     }
 
     private data class CachedCatalog(
-        val body: String,
         val catalog: List<RemoteCatalogItem>,
         val metadata: AppCatalogCacheMetadata,
     )

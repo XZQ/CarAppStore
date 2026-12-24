@@ -96,7 +96,12 @@ class DownloadForegroundService : Service() {
             combine(host.activeAppIds, container.stateCenter.observeAll()) { ids, states ->
                 ids.size to ids.map { states[it]?.progress ?: 0 }.let { if (it.isEmpty()) 0 else it.average().toInt() }
             }.collect { (count, progress) ->
-                if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this@DownloadForegroundService, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                // 权限常量是 API 33 才引入的 inlined 常量，必须留在版本判断的短路之后。
+                if (Build.VERSION.SDK_INT < 33 ||
+                    ContextCompat.checkSelfPermission(
+                        this@DownloadForegroundService, Manifest.permission.POST_NOTIFICATIONS,
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(count, progress))
                 }
                 delay(NOTIFICATION_REFRESH_INTERVAL_MS)
@@ -109,7 +114,8 @@ class DownloadForegroundService : Service() {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(EXTRA_OPEN_DOWNLOADS, true)
         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val pause = PendingIntent.getService(this, 1, Intent(this, DownloadForegroundService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pauseIntent = Intent(this, DownloadForegroundService::class.java).setAction(ACTION_PAUSE)
+        val pause = PendingIntent.getService(this, 1, pauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(getString(R.string.download_notification_title))

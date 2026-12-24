@@ -13,11 +13,11 @@ import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.policy.PolicyResult
 import com.xzq.appstore.domain.state.DefaultStateCenter
-import com.xzq.appstore.domain.state.DownloadStatus
-import com.xzq.appstore.domain.state.InstallStatus
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.state.StateCenter
-import com.xzq.appstore.domain.state.UpgradeStatus
+import com.xzq.appstore.data.model.UpgradeStatus
 import com.xzq.appstore.domain.text.BusinessText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -116,7 +116,10 @@ class DefaultAppManagerTest {
                 stateCenter.syncInstalled(appId, versionName, versionCode)
             }
         }
-        val manager = DefaultAppManager(repository = repository, stateCenter = countingStateCenter, installSessionStore = installSessionStore, policyCenter = policyCenter)
+        val manager = DefaultAppManager(
+            repository = repository, stateCenter = countingStateCenter,
+            installSessionStore = installSessionStore, policyCenter = policyCenter,
+        )
 
         manager.getHomeApps()
         assertEquals("首页卡片对 2 个已装应用各同步一次", 2, syncs.get())

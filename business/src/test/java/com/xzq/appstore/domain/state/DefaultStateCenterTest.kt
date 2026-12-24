@@ -1,5 +1,10 @@
 package com.xzq.appstore.domain.state
 
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.UpgradeStatus
+import com.xzq.appstore.data.model.PrimaryAction
+
 import com.xzq.appstore.domain.text.BusinessText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

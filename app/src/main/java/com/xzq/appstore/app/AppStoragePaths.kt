@@ -1,6 +1,7 @@
 package com.xzq.appstore.app
 
 import android.content.Context
+import com.xzq.appstore.core.tracker.FileEventTracker
 import java.io.File
 
 /**
@@ -28,5 +29,5 @@ class AppStoragePaths(context: Context) {
     /** 远端商店目录缓存元数据文件。 */
     val remoteCatalogCacheMetadataFile: File = appContext.filesDir.resolve("remote_catalog_cache.meta.json")
 
-    val eventLogFile: File = appContext.filesDir.resolve("event_log.tsv")
+    val eventLogFile: File = appContext.filesDir.resolve(FileEventTracker.DEFAULT_EVENT_LOG_FILE_NAME)
 }

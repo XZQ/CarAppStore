@@ -1,6 +1,6 @@
 package com.xzq.appstore.domain.platform
 
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

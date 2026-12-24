@@ -338,7 +338,8 @@ class AppContainer(context: Context) : AppServices {
         val reconciliation = installSessionReconciler.reconcile()
         logger.d(
             "AppContainer",
-            "install session reconciliation completed=${reconciliation.completedSessionCount}, interrupted=${reconciliation.interruptedSessionCount}, abandoned=${reconciliation.abandonedPlatformSessionCount}",
+            "install session reconciliation completed=${reconciliation.completedSessionCount}, " +
+                "interrupted=${reconciliation.interruptedSessionCount}, abandoned=${reconciliation.abandonedPlatformSessionCount}",
         )
         // 访问下载管理器时会触发其初始化逻辑，顺带执行下载任务恢复。
         downloadManager

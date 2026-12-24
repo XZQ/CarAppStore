@@ -52,7 +52,7 @@ object AppCatalogValidator {
         }
         require(item.versionName.isNotBlank() && item.versionName.length <= MAX_VERSION_NAME_LENGTH) { "非法目录 versionName: ${item.appId}" }
         require(item.versionCode >= 0L) { "非法目录 versionCode: ${item.appId}" }
-        require(item.signerCertificateSha256.all(SIGNER_SHA256_PATTERN::matches)) { "非法目录签名摘要: ${item.appId}" }
+        require(item.signerCertificateSha256.all(SHA256_HEX_PATTERN::matches)) { "非法目录签名摘要: ${item.appId}" }
         // 版本号与签名摘要只对可安装到 Android 的条目有意义，纯展示的其他平台条目不强制。
         if (AppPlatform.ANDROID in item.supportedPlatforms) {
             if (trustPolicy.requirePositiveVersionCode) {
@@ -80,7 +80,7 @@ object AppCatalogValidator {
             return
         }
         val digestPattern = when (type) {
-            "SHA-256", "SHA256" -> SHA256_DIGEST_PATTERN
+            "SHA-256", "SHA256" -> SHA256_HEX_PATTERN
             "MD5" -> MD5_DIGEST_PATTERN
             else -> null
         }
@@ -92,8 +92,8 @@ object AppCatalogValidator {
 
     private val APP_ID_PATTERN = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
     private val PACKAGE_NAME_PATTERN = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
-    private val SIGNER_SHA256_PATTERN = Regex("[A-Fa-f0-9]{64}")
-    private val SHA256_DIGEST_PATTERN = Regex("[A-Fa-f0-9]{64}")
+    /** 签名证书摘要与 SHA-256 文件摘要都是 64 位十六进制，共用同一模式。 */
+    private val SHA256_HEX_PATTERN = Regex("[A-Fa-f0-9]{64}")
     private val MD5_DIGEST_PATTERN = Regex("[A-Fa-f0-9]{32}")
     private const val MAX_VERSION_NAME_LENGTH = 128
 }

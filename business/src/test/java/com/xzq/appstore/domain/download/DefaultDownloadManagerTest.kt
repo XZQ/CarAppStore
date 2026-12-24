@@ -20,7 +20,7 @@ import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.policy.PolicyResult
 import com.xzq.appstore.domain.state.DefaultStateCenter
-import com.xzq.appstore.domain.state.DownloadStatus
+import com.xzq.appstore.data.model.DownloadStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -69,15 +69,15 @@ class DefaultDownloadManagerTest {
     fun `redownload after invalid APK exposes pause resume and install actions`() = runBlocking {
         val harness = TestHarness()
         harness.stateCenter.updateDownload(TEST_APP_ID, DownloadStatus.FAILED, errorCode = "APK_INVALID")
-        harness.stateCenter.updateInstall(TEST_APP_ID, com.xzq.appstore.domain.state.InstallStatus.FAILED)
+        harness.stateCenter.updateInstall(TEST_APP_ID, com.xzq.appstore.data.model.InstallStatus.FAILED)
         harness.manager.startDownload(TEST_APP_ID)
         waitUntil { harness.stateCenter.snapshot(TEST_APP_ID).downloadStatus == DownloadStatus.RUNNING }
-        assertEquals(com.xzq.appstore.domain.state.PrimaryAction.PAUSE, harness.stateCenter.snapshot(TEST_APP_ID).primaryAction)
+        assertEquals(com.xzq.appstore.data.model.PrimaryAction.PAUSE, harness.stateCenter.snapshot(TEST_APP_ID).primaryAction)
         harness.manager.pauseDownload(TEST_APP_ID)
-        assertEquals(com.xzq.appstore.domain.state.PrimaryAction.RESUME, harness.stateCenter.snapshot(TEST_APP_ID).primaryAction)
+        assertEquals(com.xzq.appstore.data.model.PrimaryAction.RESUME, harness.stateCenter.snapshot(TEST_APP_ID).primaryAction)
         harness.manager.resumeDownload(TEST_APP_ID)
         waitUntil { harness.stateCenter.snapshot(TEST_APP_ID).downloadStatus == DownloadStatus.COMPLETED }
-        assertEquals(com.xzq.appstore.domain.state.PrimaryAction.INSTALL, harness.stateCenter.snapshot(TEST_APP_ID).primaryAction)
+        assertEquals(com.xzq.appstore.data.model.PrimaryAction.INSTALL, harness.stateCenter.snapshot(TEST_APP_ID).primaryAction)
         harness.manager.close()
     }
 
@@ -710,7 +710,10 @@ class DefaultDownloadManagerTest {
                     firstStopSeenLatch.countDown()
                     stopEmissionGate?.await()
                     // 发射时以最新停止原因为准：暂停可以被后续取消请求升级。
-                    onEvent(DownloadEvent.Stopped(reason = control.currentStopReason() ?: stopReason, downloadedBytes = resumedBytes, totalBytes = TEST_TOTAL_BYTES))
+                    onEvent(DownloadEvent.Stopped(
+                        reason = control.currentStopReason() ?: stopReason,
+                        downloadedBytes = resumedBytes, totalBytes = TEST_TOTAL_BYTES,
+                    ))
                     return
                 }
                 delay(POLL_DELAY_MS)

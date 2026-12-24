@@ -69,6 +69,9 @@ class AndroidDownloadExecutionHost(private val context: Context) : DownloadExecu
     }
 
     fun onServiceStartFailed(failure: Exception) {
+        // 只有仍处于启动握手时才认这次失败：旧服务实例的失败回调晚到时，
+        // 不能把新一轮 acquire 刚创建的等待凭证误判为失败。
+        if (!starting) return
         starting = false
         started.completeExceptionally(failure)
     }

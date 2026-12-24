@@ -112,6 +112,14 @@ class BuildEnvCheckTest(unittest.TestCase):
         self.assertFalse(report.failed)
         self.assertEqual(self.statuses(report, "SDK Build Tools"), [envcheck.WARN])
 
+    def test_build_tools_without_matching_major_is_only_a_warning(self):
+        (self.sdk / "build-tools" / "36.0.0").rmdir()
+        (self.sdk / "build-tools" / "35.0.0").mkdir()
+        report = self.check()
+        self.assertFalse(report.failed)
+        self.assertEqual(self.statuses(report, "SDK Build Tools"), [envcheck.WARN])
+        self.assertIn("35.0.0", envcheck.render(report))
+
     def test_local_properties_can_supply_escaped_windows_sdk_path(self):
         escaped = str(self.sdk).replace("\\", "\\\\").replace(":", "\\:")
         (self.root / "local.properties").write_text(

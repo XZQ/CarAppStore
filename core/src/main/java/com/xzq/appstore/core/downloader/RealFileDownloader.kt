@@ -112,11 +112,8 @@ class RealFileDownloader(
         control: DownloadExecutionControl,
         onEvent: suspend (DownloadEvent) -> Unit,
     ) {
-        request.targetFile.parentFile?.mkdirs()
-        if (!StorageBudget.fits(availableSpace(requireNotNull(request.targetFile.parentFile)), totalBytes.coerceAtLeast(0))) {
-            onEvent(DownloadEvent.Failed(DownloadFailureCode.STORAGE_INSUFFICIENT, DownloaderText.FAILURE_STORAGE_INSUFFICIENT))
-            return
-        }
+        // 目录创建与空间预检都交给 preparePlannedSegments / hasDownloadSpace：
+        // 后者取分片目录与目标目录的较小值并计入合并副本，是前者的严格超集。
         val plannedSegments = preparePlannedSegments(request, totalBytes, meta.supportsRange)
         try {
             if (!hasDownloadSpace(request, totalBytes)) {
@@ -532,7 +529,10 @@ class RealFileDownloader(
                 meta.copy(contentLength = meta.contentLength.takeIf { it > 0L } ?: request.totalBytes))
             if (rangeError != null) return rangeError
         } else if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-            return SegmentResult(segment.segmentId, false, code = DownloadFailureCode.RANGE_NOT_SUPPORTED, message = DownloaderText.RANGE_RESPONSE_INVALID, attempts = attempt)
+            return SegmentResult(
+                segment.segmentId, false, code = DownloadFailureCode.RANGE_NOT_SUPPORTED,
+                message = DownloaderText.RANGE_RESPONSE_INVALID, attempts = attempt,
+            )
         }
 
         // 从输入流写入分片文件，实时上报进度。打开与定位失败属于磁盘故障，不能误判为网络中断。
@@ -594,9 +594,18 @@ class RealFileDownloader(
     }
 
     /** 校验服务器实际返回的字节区间，避免把错位数据拼入 APK。 */
-    private fun validateRangeResponse(connection: HttpURLConnection, existingBytes: Long, segment: DownloadSegmentRecord, attempt: Int, meta: DownloadRemoteMeta): SegmentResult? {
+    private fun validateRangeResponse(
+        connection: HttpURLConnection,
+        existingBytes: Long,
+        segment: DownloadSegmentRecord,
+        attempt: Int,
+        meta: DownloadRemoteMeta,
+    ): SegmentResult? {
         if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-            return SegmentResult(segment.segmentId, false, code = DownloadFailureCode.RANGE_NOT_SUPPORTED, message = DownloaderText.RANGE_RESPONSE_INVALID, attempts = attempt)
+            return SegmentResult(
+                segment.segmentId, false, code = DownloadFailureCode.RANGE_NOT_SUPPORTED,
+                message = DownloaderText.RANGE_RESPONSE_INVALID, attempts = attempt,
+            )
         }
         val range = CONTENT_RANGE_PATTERN.matchEntire(connection.getHeaderField("Content-Range").orEmpty())
         val start = range?.groupValues?.get(1)?.toLongOrNull()
@@ -606,7 +615,10 @@ class RealFileDownloader(
             end != null && end >= start && (segment.endByte < segment.startByte || end == segment.endByte) &&
             total != null && total > end && (meta.contentLength <= 0L || total == meta.contentLength) &&
             (meta.eTag == null || connection.getHeaderField("ETag") == meta.eTag)
-        return if (valid) null else SegmentResult(segment.segmentId, false, code = DownloadFailureCode.REMOTE_FILE_CHANGED, message = DownloaderText.RANGE_RESPONSE_INVALID, attempts = attempt)
+        return if (valid) null else SegmentResult(
+            segment.segmentId, false, code = DownloadFailureCode.REMOTE_FILE_CHANGED,
+            message = DownloaderText.RANGE_RESPONSE_INVALID, attempts = attempt,
+        )
     }
 
     /** 从输入流持续写入分片文件，遇到停止请求时提前返回失败结果。 */
@@ -632,7 +644,10 @@ class RealFileDownloader(
             }
             val expectedLength = segment.endByte - segment.startByte + 1
             if (segment.endByte >= segment.startByte && read.toLong() > expectedLength - segmentDownloaded) {
-                return SegmentResult(segment.segmentId, false, code = DownloadFailureCode.FILE_INCOMPLETE, message = "Segment response exceeds requested length", attempts = attempt)
+                return SegmentResult(
+                    segment.segmentId, false, code = DownloadFailureCode.FILE_INCOMPLETE,
+                    message = "Segment response exceeds requested length", attempts = attempt,
+                )
             }
             if (bytesUntilSpaceCheck <= 0L) {
                 val total = synchronized(segmentCacheLock) {

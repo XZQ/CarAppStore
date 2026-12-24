@@ -9,7 +9,9 @@ import com.xzq.appstore.data.model.UpgradeCenterControlsUiState
 import com.xzq.appstore.data.model.UpgradeTaskViewData
 import com.xzq.appstore.domain.action.AppPrimaryActionExecutor
 import com.xzq.appstore.domain.appmanager.AppManager
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.domain.download.DownloadManager
+import com.xzq.appstore.domain.install.InstallManager
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.domain.state.StateCenter
 import com.xzq.appstore.domain.upgrade.UpgradeManager
 import kotlinx.coroutines.CancellationException
@@ -29,6 +31,10 @@ class UpgradeViewModel(
     private val appManager: AppManager,
     /** 用于监听全局升级状态变化。 */
     private val stateCenter: StateCenter,
+    /** 升级链路会经过下载与安装，任务主动作可能是暂停 / 继续 / 重试安装，升级中心必须能真正分发。 */
+    private val downloadManager: DownloadManager,
+    /** 安装业务入口。 */
+    private val installManager: InstallManager,
     /** 升级业务入口。 */
     private val upgradeManager: UpgradeManager,
     /** 用户点击行为打点入口；生产环境注入容器级 FileEventTracker。 */
@@ -43,7 +49,15 @@ class UpgradeViewModel(
     private var selectedFilter: TaskCenterFilter = TaskCenterFilter.ALL
 
     /** 升级中心单项任务主动作分发器。 */
-    private val primaryActionExecutor = AppPrimaryActionExecutor(appManager = appManager, stateCenter = stateCenter, upgradeManager = upgradeManager, tracker = eventTracker, ioDispatcher = ioDispatcher)
+    private val primaryActionExecutor = AppPrimaryActionExecutor(
+        appManager = appManager,
+        stateCenter = stateCenter,
+        downloadManager = downloadManager,
+        installManager = installManager,
+        upgradeManager = upgradeManager,
+        tracker = eventTracker,
+        ioDispatcher = ioDispatcher,
+    )
 
     /** 初始化升级中心并开始监听状态变化。 */
     fun load() {

@@ -1,7 +1,7 @@
 package com.xzq.appstore.data.model
 
 import com.xzq.appstore.common.ui.StatusTone
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 
 /**
  * DownloadTaskViewData 是下载中心列表直接消费的展示模型。

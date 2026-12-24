@@ -12,9 +12,9 @@ import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.policy.PolicyResult
 import com.xzq.appstore.domain.state.DefaultStateCenter
-import com.xzq.appstore.domain.state.DownloadStatus
-import com.xzq.appstore.domain.state.InstallStatus
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.PrimaryAction
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -90,6 +90,18 @@ class DefaultInstallManagerTest {
         // 锁释放后同一安装入口恢复可用。
         assertTrue(createManager(artifactAccess = access).install(TEST_APP_ID))
         assertEquals(InstallStatus.INSTALLED, stateCenter.snapshot(TEST_APP_ID).installStatus)
+    }
+
+    @Test
+    fun `active download reports install not attempted without state writes`() = runBlocking {
+        val apkFile = File(workDir, "test.apk").apply { writeBytes(ByteArray(1024)) }
+        repository.saveApk(TEST_APP_ID, apkFile.absolutePath)
+        stateCenter.updateDownload(TEST_APP_ID, DownloadStatus.RUNNING)
+
+        // 下载仍在进行时安装必须显式报告「未执行」，否则升级编排会空轮询到安装超时。
+        assertFalse(createManager().install(TEST_APP_ID))
+        assertEquals(InstallStatus.NOT_INSTALLED, stateCenter.snapshot(TEST_APP_ID).installStatus)
+        assertNull(installer.capturedRequest)
     }
 
     @Test

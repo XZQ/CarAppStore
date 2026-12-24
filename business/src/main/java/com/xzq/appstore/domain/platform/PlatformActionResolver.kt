@@ -1,6 +1,6 @@
 package com.xzq.appstore.domain.platform
 
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 
 /**
  * 把通用任务状态动作与当前客户端的平台能力合并。

@@ -10,9 +10,9 @@ import com.xzq.appstore.data.model.ClientPlatformCapabilities
 import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.state.ACTIVE_INSTALL_STATUSES
-import com.xzq.appstore.domain.state.DownloadStatus
+import com.xzq.appstore.data.model.DownloadStatus
 import com.xzq.appstore.domain.state.InstallFailureRetry
-import com.xzq.appstore.domain.state.InstallStatus
+import com.xzq.appstore.data.model.InstallStatus
 import com.xzq.appstore.domain.state.StateCenter
 import com.xzq.appstore.domain.text.BusinessText
 import java.io.File
@@ -43,10 +43,11 @@ class DefaultInstallManager(
      */
     override suspend fun install(appId: String): Boolean {
         require(appId.isNotBlank()) { "appId 不能为空" }
-        return artifactAccess.tryUse(appId) {
+        var attempted = false
+        val acquired = artifactAccess.tryUse(appId) {
             var installedSuccessfully = false
             try {
-                installInternal(appId) { installedSuccessfully = true }
+                attempted = installInternal(appId) { installedSuccessfully = true }
             } catch (canceled: CancellationException) {
                 if (stateCenter.snapshot(appId).installStatus in ACTIVE_INSTALL_STATUSES) {
                     stateCenter.updateInstall(appId, InstallStatus.FAILED,
@@ -65,11 +66,13 @@ class DefaultInstallManager(
                 }
             }
         }
+        return acquired && attempted
     }
 
-    private suspend fun installInternal(appId: String, onInstalled: () -> Unit) {
+    /** @return false 表示下载仍在进行、本次没有进入安装流程，调用方必须按「未执行」收敛。 */
+    private suspend fun installInternal(appId: String, onInstalled: () -> Unit): Boolean {
         require(appId.isNotBlank()) { "appId 不能为空" }
-        if (stateCenter.snapshot(appId).downloadStatus in setOf(DownloadStatus.RUNNING, DownloadStatus.WAITING)) return
+        if (stateCenter.snapshot(appId).downloadStatus in setOf(DownloadStatus.RUNNING, DownloadStatus.WAITING)) return false
         val detail = repository.getAppDetail(appId)
         if (!platformCapabilities.supports(detail.supportedPlatforms)) {
             stateCenter.updateInstall(
@@ -78,7 +81,7 @@ class DefaultInstallManager(
                 errorMessage = BusinessText.STATUS_PLATFORM_UNSUPPORTED,
                 errorCode = InstallFailureRetry.PLATFORM_UNSUPPORTED,
             )
-            return
+            return true
         }
         // 安装前先做策略判断，避免在不允许安装时继续进入系统会话。
         val policy = policyCenter.canInstall(appId)
@@ -89,7 +92,7 @@ class DefaultInstallManager(
                 errorMessage = BusinessText.installRestricted(policy.reason),
                 errorCode = InstallFailureCode.POLICY_BLOCKED.name,
             )
-            return
+            return true
         }
 
         // 安装依赖已经下载完成的本地 APK，因此要先确认路径和文件有效性。
@@ -102,7 +105,7 @@ class DefaultInstallManager(
                 errorMessage = BusinessText.installFailed(InstallFailureCode.APK_MISSING.displayText),
                 errorCode = InstallFailureCode.APK_MISSING.name,
             )
-            return
+            return true
         }
 
         // 准备安装请求时，同时考虑 staged upgrade 的目标版本覆盖。
@@ -112,7 +115,7 @@ class DefaultInstallManager(
         if (!spacePolicy.allow) {
             stateCenter.updateInstall(appId, InstallStatus.FAILED, errorMessage = BusinessText.installRestricted(spacePolicy.reason),
                 errorCode = InstallFailureCode.POLICY_BLOCKED.name)
-            return
+            return true
         }
 
         logger.d("InstallManager", "install: $appId, apkPath=$apkPath, size=${apkFile.length()}")
@@ -215,6 +218,7 @@ class DefaultInstallManager(
                 }
             }
         }
+        return true
     }
 
     /** 先持久化失效事实，再回收文件，防止重启继续把不可信产物当作已完成任务。 */

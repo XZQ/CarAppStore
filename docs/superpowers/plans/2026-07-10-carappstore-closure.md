@@ -59,7 +59,7 @@
 - Modify: `business/src/main/java/com/xzq/appstore/common/base/AppServices.kt`
 - Modify: `common/src/main/java/com/xzq/appstore/common/navigation/MainNavigator.kt`
 - Modify: `feature-debug/src/main/java/com/xzq/appstore/feature/debug/DeveloperSettingsFragment.kt`
-- Test: `data/src/test/java/com/xzq/appstore/data/downloadenv/LocalDownloadEnvironmentProviderTest.kt`
+- Test: `data/src/test/java/com/xzq/appstore/data/downloadenv/DownloadEnvironmentProviderTest.kt`
 
 **Interfaces:** `AppServices` exposes a single environment change request; `MainNavigator` restarts the task after `App` replaces the AppContainer. Feature Debug never writes through an unrelated in-memory provider.
 

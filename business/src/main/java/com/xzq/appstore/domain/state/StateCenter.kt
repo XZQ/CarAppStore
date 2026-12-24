@@ -1,5 +1,9 @@
 package com.xzq.appstore.domain.state
 
+import com.xzq.appstore.data.model.DownloadStatus
+import com.xzq.appstore.data.model.InstallStatus
+import com.xzq.appstore.data.model.UpgradeStatus
+
 import kotlinx.coroutines.flow.StateFlow
 
 interface StateCenter {
@@ -35,7 +39,14 @@ interface StateCenter {
     )
 
     /** 更新安装子状态。 */
-    fun updateInstall(appId: String, status: InstallStatus, versionName: String? = null, errorMessage: String? = null, errorCode: String? = null, versionCode: Long? = null)
+    fun updateInstall(
+        appId: String,
+        status: InstallStatus,
+        versionName: String? = null,
+        errorMessage: String? = null,
+        errorCode: String? = null,
+        versionCode: Long? = null,
+    )
 
     /** 更新升级子状态。 */
     fun updateUpgrade(appId: String, status: UpgradeStatus, errorMessage: String? = null, errorCode: String? = null)

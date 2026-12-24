@@ -1,12 +1,4 @@
 <resources>
-    <string name="app_name">CarAppStore</string>
-    <string name="title_home">&#x9996;&#x9875;</string>
-    <string name="title_detail">&#x8be6;&#x60c5;&#x9875;</string>
-    <string name="title_my_apps">&#x6211;&#x7684;&#x5e94;&#x7528;</string>
-    <string name="title_upgrade">&#x5347;&#x7ea7;&#x7ba1;&#x7406;</string>
-    <string name="title_download_manager">&#x4e0b;&#x8f7d;&#x7ba1;&#x7406;</string>
-    <string name="title_install_manager">&#x5b89;&#x88c5;&#x7ba1;&#x7406;</string>
-    <string name="title_developer_settings">&#x5f00;&#x53d1;&#x8bbe;&#x7f6e;</string>
     <string name="loading">&#x52a0;&#x8f7d;&#x4e2d;&#x2026;</string>
     <string name="ui_carappstore">CarAppStore</string>
     <string name="ui_service_center_subtitle">&#x8de8;&#x5e73;&#x53f0;&#x5e94;&#x7528;&#x5206;&#x53d1;&#x4e0e;&#x7ba1;&#x7406;&#x4e2d;&#x5fc3;</string>

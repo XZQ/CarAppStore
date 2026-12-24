@@ -101,7 +101,9 @@ class SearchFragment : BaseFragment() {
                     isSelected = category == state.selectedCategory
                     setBackgroundResource(if (isSelected) CommonR.drawable.bg_primary_button else CommonR.drawable.bg_home_chip)
                     setTextColor(resources.getColor(CommonR.color.car_text_primary, null))
-                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) }
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginEnd = dp(8) }
                     setOnClickListener { viewModel.selectCategory(category) }
                 }
                 binding.categoryChips.addView(chip)

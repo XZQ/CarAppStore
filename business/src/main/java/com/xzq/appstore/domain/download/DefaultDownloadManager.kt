@@ -16,9 +16,9 @@ import com.xzq.appstore.data.repository.AppRepository
 import com.xzq.appstore.domain.policy.PolicyCenter
 import com.xzq.appstore.domain.install.ApkArtifactAccess
 import com.xzq.appstore.domain.state.ACTIVE_INSTALL_STATUSES
-import com.xzq.appstore.domain.state.DownloadStatus
+import com.xzq.appstore.data.model.DownloadStatus
 import com.xzq.appstore.domain.state.InstallFailureRetry
-import com.xzq.appstore.domain.state.InstallStatus
+import com.xzq.appstore.data.model.InstallStatus
 import com.xzq.appstore.domain.state.StateCenter
 import com.xzq.appstore.domain.text.BusinessText
 import kotlinx.coroutines.CoroutineDispatcher
@@ -209,7 +209,7 @@ class DefaultDownloadManager(
         require(appId.isNotBlank()) { "appId 不能为空" }
         val execution = requestStop(appId, DownloadStopReason.PAUSED)
         if (execution != null) {
-            if (!execution.enteredSlot) {
+            if (!enteredSlot(execution)) {
                 execution.job.join()
                 persistRequestedStop(appId, execution.control)
                 unregisterExecution(appId, execution.control)
@@ -292,7 +292,7 @@ class DefaultDownloadManager(
         require(appId.isNotBlank()) { "appId 不能为空" }
         val execution = requestStop(appId, DownloadStopReason.CANCELED)
         if (execution != null) {
-            if (!execution.enteredSlot) {
+            if (!enteredSlot(execution)) {
                 execution.job.join()
                 persistRequestedStop(appId, execution.control)
                 unregisterExecution(appId, execution.control)
@@ -446,6 +446,9 @@ class DefaultDownloadManager(
             if (!execution.enteredSlot) execution.job.cancel()
         }
     }
+
+    /** 在同一把锁内读取是否已取得下载名额，避免锁外读到自己未见的写入。 */
+    private suspend fun enteredSlot(execution: ActiveDownloadExecution): Boolean = executionMutex.withLock { execution.enteredSlot }
 
     private suspend fun persistRequestedStop(appId: String, control: DownloadExecutionControl) {
         val reason = control.currentStopReason() ?: return

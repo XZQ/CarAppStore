@@ -127,13 +127,16 @@ class FileEventTracker(
         Files.move(eventLogFile.toPath(), rotated.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 
-    private companion object {
-        const val TAG = "FileEventTracker"
+    companion object {
+        /** 事件日志默认文件名；壳层落盘路径与开发者设置页读取路径共用，避免两处漂移。 */
+        const val DEFAULT_EVENT_LOG_FILE_NAME = "event_log.tsv"
+
+        private const val TAG = "FileEventTracker"
 
         /** 事件文件默认上限 1MB。 */
-        const val DEFAULT_MAX_LOG_BYTES = 1024L * 1024L
+        private const val DEFAULT_MAX_LOG_BYTES = 1024L * 1024L
 
         /** 轮转保留一代的后缀。 */
-        const val ROTATED_FILE_SUFFIX = ".1"
+        private const val ROTATED_FILE_SUFFIX = ".1"
     }
 }

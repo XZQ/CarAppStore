@@ -41,7 +41,10 @@ class AppSystemDataSource(
             try {
                 val info = context.packageManager.getPackageInfo(packageName, 0)
                 val name = info.applicationInfo?.let { context.packageManager.getApplicationLabel(it).toString() } ?: packageName
-                InstalledApp(appId = packageName, packageName = packageName, name = name, versionName = info.versionName.orEmpty(), versionCode = info.numericVersion())
+                InstalledApp(
+                    appId = packageName, packageName = packageName, name = name,
+                    versionName = info.versionName.orEmpty(), versionCode = info.numericVersion(),
+                )
             } catch (_: PackageManager.NameNotFoundException) {
                 null
             }

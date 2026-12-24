@@ -7,7 +7,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import com.xzq.appstore.common.ui.CatalogAppAdapter
 import com.xzq.appstore.common.ui.CatalogGridLayoutManager
 import com.xzq.appstore.data.model.AppViewData
-import com.xzq.appstore.domain.state.PrimaryAction
+import com.xzq.appstore.data.model.PrimaryAction
 import com.xzq.appstore.feature.search.databinding.FragmentSearchBinding
 import org.junit.Assert.*
 import org.junit.Test
@@ -43,7 +43,10 @@ class CatalogLayoutTest {
             ?: context.resources.displayMetrics.widthPixels
         val height = context.resources.displayMetrics.heightPixels
         fun layout() {
-            binding.root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+            binding.root.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            )
             binding.root.layout(0, 0, width, height)
         }
         layout()
