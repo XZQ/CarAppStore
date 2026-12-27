@@ -36,4 +36,19 @@ class DownloadEnvironmentConfigTest {
 
         assertEquals("", DownloadSourceCatalog(config).get("sample_app").apkUrl)
     }
+
+    /** 下载源目录不再对历史演示 appId 做硬编码特判，统一从环境默认策略派生。 */
+    @Test
+    fun `catalog derives source policy uniformly from environment config`() {
+        val config = DownloadEnvironmentConfig(
+            environment = DownloadEnvironment.LOCAL_SIM,
+            defaultSourcePolicy = DownloadSourcePolicy.DIRECT_HTTP,
+            allowMockSource = true,
+            downloadBaseUrl = "http://10.0.2.2:8080",
+        )
+
+        val entry = DownloadSourceCatalog(config).get("qq_music")
+        assertEquals("http://10.0.2.2:8080/qq_music.apk", entry.apkUrl)
+        assertEquals(DownloadSourcePolicy.DIRECT_HTTP, entry.sourcePolicy)
+    }
 }

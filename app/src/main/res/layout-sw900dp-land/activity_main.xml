@@ -5,7 +5,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_activity"
     android:padding="@dimen/spacing_20dp"
     tools:ignore="InconsistentLayout">
 

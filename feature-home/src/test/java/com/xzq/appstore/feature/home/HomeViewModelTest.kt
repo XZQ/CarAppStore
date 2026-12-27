@@ -7,7 +7,7 @@ import com.xzq.appstore.data.model.DownloadTaskViewData
 import com.xzq.appstore.data.model.InstallTaskViewData
 import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.UpgradeTaskViewData
-import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.appmanager.StubAppManager
 import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.policy.PolicyCenter
@@ -126,7 +126,7 @@ class HomeViewModelTest {
         assertEquals(HomeScreenState.Loading, viewModel.uiState.value.screenState)
     }
 
-    private class FakeAppManager : AppManager {
+    private class FakeAppManager : StubAppManager(TEST_APP_DETAIL) {
         var readFailure: Exception? = null
         /** 最近一次被请求打开的包名。 */
         var openedPackageName: String? = null
@@ -138,32 +138,6 @@ class HomeViewModelTest {
             readFailure?.let { throw it }
             return emptyList()
         }
-
-        override suspend fun getAppDetail(appId: String): AppDetail = TEST_APP_DETAIL
-
-        override suspend fun getMyApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getHomeAppViewData(appId: String): AppViewData? = null
-
-        override suspend fun searchApps(keyword: String): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadManageApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadTasks(): List<DownloadTaskViewData> = emptyList()
-
-        override suspend fun getUpgradeManageApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getInstallTasks(): List<InstallTaskViewData> = emptyList()
-
-        override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = emptyList()
-
-        override suspend fun getDownloadTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override suspend fun getInstallTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override fun getPolicyPrompt(): String = ""
 
         override fun openApp(packageName: String): Boolean {
             openedPackageName = packageName

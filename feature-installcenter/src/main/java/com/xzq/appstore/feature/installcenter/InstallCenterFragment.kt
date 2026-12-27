@@ -42,7 +42,7 @@ class InstallCenterFragment : BaseTaskCenterFragment() {
     /** 安装任务列表适配器。 */
     private val adapter by lazy {
         InstallTaskAdapter(
-            onPrimaryClick = { item -> viewModel.onPrimaryClick(item.appId, item.primaryAction) },
+            onPrimaryClick = { item -> viewModel.onPrimaryClick(item.appId, item.primaryAction, item.packageName) },
             onDetailClick = { item -> navigator.openDetail(item.appId) },
         )
     }

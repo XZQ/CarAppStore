@@ -127,9 +127,11 @@ class DefaultStateCenter : StateCenter {
     /** 在单点入口内完成状态变换、归约和全量快照刷新。同一 appId 的并发 mutate 串行化，避免丢失更新。 */
     private fun mutate(appId: String, transform: (AppState) -> AppState) {
         mutateLock.withLock {
+            val existed = stateMap.containsKey(appId)
             val flow = stateMap.computeIfAbsent(appId) { MutableStateFlow(StateReducer.reduce(AppState(appId = appId))) }
             // 所有状态变更都会先经过 reducer，保证状态文案和主动作保持一致。
             val reduced = StateReducer.reduce(transform(flow.value))
+            if (existed && reduced == flow.value) return
             flow.value = reduced
             allStates.value = stateMap.mapValues { entry -> entry.value.value }
         }

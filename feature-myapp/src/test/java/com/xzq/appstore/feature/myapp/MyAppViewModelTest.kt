@@ -7,7 +7,7 @@ import com.xzq.appstore.data.model.DownloadTaskViewData
 import com.xzq.appstore.data.model.InstallTaskViewData
 import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.UpgradeTaskViewData
-import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.appmanager.StubAppManager
 import com.xzq.appstore.domain.state.DefaultStateCenter
 import com.xzq.appstore.data.model.PrimaryAction
 import kotlinx.coroutines.CancellationException
@@ -69,40 +69,13 @@ class MyAppViewModelTest {
     private open class FakeAppManager(
         /** 测试应用列表。 */
         private val apps: List<AppViewData> = emptyList(),
-    ) : AppManager {
+    ) : StubAppManager(TEST_APP_DETAIL) {
         var readFailure: Exception? = null
-        override suspend fun getHomeApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getAppDetail(appId: String): AppDetail = TEST_APP_DETAIL
 
         override suspend fun getMyApps(): List<AppViewData> {
             readFailure?.let { throw it }
             return apps
         }
-
-        override suspend fun getHomeAppViewData(appId: String): AppViewData? = null
-
-        override suspend fun searchApps(keyword: String): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadManageApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadTasks(): List<DownloadTaskViewData> = emptyList()
-
-        override suspend fun getUpgradeManageApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getInstallTasks(): List<InstallTaskViewData> = emptyList()
-
-        override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = emptyList()
-
-        override suspend fun getDownloadTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override suspend fun getInstallTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override fun getPolicyPrompt(): String = ""
-
-        override fun openApp(packageName: String): Boolean = true
     }
 
     private class FailingAppManager : FakeAppManager() {

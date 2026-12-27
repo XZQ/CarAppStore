@@ -76,9 +76,9 @@ class InstallCenterViewModel(
     }
 
     /** 处理安装任务主按钮点击。 */
-    fun onPrimaryClick(appId: String, action: PrimaryAction) {
+    fun onPrimaryClick(appId: String, action: PrimaryAction, packageName: String? = null) {
         launchOperation {
-            primaryActionExecutor.execute(appId = appId, action = action)
+            primaryActionExecutor.execute(appId = appId, action = action, packageName = packageName?.takeIf { it.isNotBlank() })
             refresh()
         }
     }
@@ -225,7 +225,8 @@ class InstallCenterViewModel(
                     showFailurePanel = summary.failedCount > 0,
                     controlsUiState = InstallCenterControlsUiState(
                         runnableCount = summary.runnableCount,
-                        failedCount = summary.failedCount + summary.recoveredSessionCount,
+                        // 中断恢复的任务自带提示文案，已计入 summary.failedCount，不能再叠算 recoveredSessionCount。
+                        failedCount = summary.failedCount,
                         retryableSessionCount = summary.retryableSessionCount,
                         recoveredSessionCount = summary.recoveredSessionCount,
                     ),

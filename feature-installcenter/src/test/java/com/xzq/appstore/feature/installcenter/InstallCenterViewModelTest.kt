@@ -11,7 +11,7 @@ import com.xzq.appstore.data.model.SessionBucket
 import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.data.model.UpgradeTaskViewData
-import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.appmanager.StubAppManager
 import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.state.DefaultStateCenter
@@ -58,6 +58,34 @@ class InstallCenterViewModelTest {
         assertEquals(1, viewModel.uiState.value.tasks.size)
         // 头部统计直接由本次已加载的列表得出，不再触发第二次全量聚合。
         assertEquals(TaskCenterStats(failedCount = 1), viewModel.uiState.value.stats)
+    }
+
+    @Test
+    fun `中断恢复会话不会在扩展区失败数中被重复计数`() = runTest {
+        val recoveredTask = TEST_RETRY_INSTALL_TASK.copy(
+            appId = "demo.recovered",
+            reasonText = "安装会话在上次退出时中断，可重试安装",
+            sessionBucket = SessionBucket.RECOVERED,
+        )
+        val appManager = object : FakeAppManager() {
+            override suspend fun getInstallTasks(): List<InstallTaskViewData> = listOf(recoveredTask)
+        }
+        val viewModel = InstallCenterViewModel(
+            appManager = appManager,
+            stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(),
+            upgradeManager = RecordingUpgradeManager(),
+            installSessionStore = InstallSessionStore(Files.createTempFile("install-center-recovered", ".json").toFile()),
+            ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.failedCount)
+        assertEquals(1, viewModel.uiState.value.controlsUiState.failedCount)
+        assertEquals(1, viewModel.uiState.value.controlsUiState.recoveredSessionCount)
     }
 
     @Test
@@ -167,41 +195,13 @@ class InstallCenterViewModelTest {
         assertEquals(InstallCenterScreenState.Loading, viewModel.uiState.value.screenState)
     }
 
-    private open class FakeAppManager : AppManager {
+    private open class FakeAppManager : StubAppManager(TEST_APP_DETAIL) {
         var taskReadFailure: Exception? = null
-
-        override suspend fun getHomeApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getAppDetail(appId: String): AppDetail = TEST_APP_DETAIL
-
-        override suspend fun getMyApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getHomeAppViewData(appId: String): AppViewData? = null
-
-        override suspend fun searchApps(keyword: String): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadManageApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadTasks(): List<DownloadTaskViewData> = emptyList()
-
-        override suspend fun getUpgradeManageApps(): List<AppViewData> = emptyList()
 
         override suspend fun getInstallTasks(): List<InstallTaskViewData> {
             taskReadFailure?.let { throw it }
             return listOf(TEST_RETRY_INSTALL_TASK)
         }
-
-        override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = emptyList()
-
-        override suspend fun getDownloadTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override suspend fun getInstallTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override fun getPolicyPrompt(): String = ""
-
-        override fun openApp(packageName: String): Boolean = true
     }
 
     private class FailingAppManager : FakeAppManager() {

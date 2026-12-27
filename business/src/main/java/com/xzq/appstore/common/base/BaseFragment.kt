@@ -1,15 +1,17 @@
 package com.xzq.appstore.common.base
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
+import com.xzq.appstore.common.R as CommonR
 import com.xzq.appstore.common.navigation.MainNavigator
-import com.xzq.appstore.core.logger.AppLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -31,7 +33,7 @@ abstract class BaseFragment : Fragment() {
                 throw canceled
             } catch (failure: Exception) {
                 // 启动失败由壳层显示重试；页面保持未绑定，不能越过安装对账门控。
-                AppLogger().w("BaseFragment", "Unable to initialize page services", failure)
+                appServices.logger.w("BaseFragment", "Unable to initialize page services", failure)
                 return@launch
             }
             viewLifecycleOwner.lifecycle.withStarted { onServicesReady(view, savedInstanceState) }
@@ -53,6 +55,11 @@ abstract class BaseFragment : Fragment() {
 
     /** 打开当前应用的未知来源安装授权设置页。 */
     protected fun openInstallPermissionSettings() {
-        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${requireContext().packageName}".toUri()))
+        try {
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${requireContext().packageName}".toUri()))
+        } catch (failure: ActivityNotFoundException) {
+            appServices.logger.w("BaseFragment", "Install permission settings unavailable", failure)
+            Toast.makeText(requireContext(), CommonR.string.settings_unavailable, Toast.LENGTH_LONG).show()
+        }
     }
 }

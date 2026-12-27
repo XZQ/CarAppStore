@@ -501,18 +501,28 @@ class DefaultDownloadManager(
         }
         val targetFile = repository.getOrCreateDownloadFile(appId)
         val current = repository.getDownloadTask(appId)
-        // 产物级失败后的重试必须重新拉取字节：引擎会直接复用已完成的分片（续传优化），
-        // 不清缓存会让「重新下载」零网络请求原样合并出同一份坏产物，陷入必然失败的重试循环。
-        // 与 StateReducer 的 RETRY_DOWNLOAD 判定共用同一分类；网络类失败不在此列，
-        // 分片字节本身可信，续传才是正确行为。
-        if (current != null && requiresFreshArtifact(current.failureCode)) {
+        // 产物级失败、已取消任务或下载地址变更时必须重新拉取：引擎会复用已完成的分片并校验旧的
+        // eTag/lastModified/totalBytes，不清空旧身份元数据会让 REMOTE_FILE_CHANGED 重试陷入死循环。
+        // 网络类失败不在此列，分片字节与身份仍可信，断点续传才是正确行为。
+        val needsFreshArtifact = current != null && (
+            requiresFreshArtifact(current.failureCode) ||
+                current.status == DownloadStatus.CANCELED ||
+                (!current.downloadUrl.isNullOrBlank() && current.downloadUrl != detail.apkUrl)
+            )
+        if (needsFreshArtifact && current != null) {
             clearCoreCache(current.taskId)
         }
         val now = System.currentTimeMillis()
-        val prepared = (current ?: newRecord(appId, detail, targetFile.absolutePath, now)).copy(
+        val baseRecord = current ?: newRecord(appId, detail, targetFile.absolutePath, now)
+        val prepared = baseRecord.copy(
             status = DownloadStatus.WAITING,
+            progress = if (needsFreshArtifact) 0 else baseRecord.progress,
             targetFilePath = targetFile.absolutePath,
+            downloadedBytes = if (needsFreshArtifact) 0L else baseRecord.downloadedBytes,
+            totalBytes = if (needsFreshArtifact) 0L else baseRecord.totalBytes,
             downloadUrl = detail.apkUrl,
+            eTag = if (needsFreshArtifact) null else baseRecord.eTag,
+            lastModified = if (needsFreshArtifact) null else baseRecord.lastModified,
             checksumType = detail.checksumType,
             checksumValue = detail.checksumValue,
             updatedAt = now,
@@ -791,6 +801,8 @@ class DefaultDownloadManager(
                 downloadedBytes = 0L,
                 totalBytes = 0L,
                 speedBytesPerSec = 0L,
+                eTag = null,
+                lastModified = null,
                 failureCode = DownloadFailureCode.USER_CANCELED.name,
                 failureMessage = DownloadFailureCode.USER_CANCELED.displayText,
                 updatedAt = System.currentTimeMillis(),

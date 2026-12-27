@@ -43,6 +43,7 @@ android {
         buildConfigField("String", "CARAPPSTORE_OEM_VEHICLE_ACTION", buildConfigString("CARAPPSTORE_OEM_VEHICLE_ACTION"))
         buildConfigField("String", "CARAPPSTORE_OEM_PARKING_EXTRA", buildConfigString("CARAPPSTORE_OEM_PARKING_EXTRA"))
         buildConfigField("String", "CARAPPSTORE_OEM_POWER_EXTRA", buildConfigString("CARAPPSTORE_OEM_POWER_EXTRA"))
+        buildConfigField("String", "CARAPPSTORE_OEM_VEHICLE_PERMISSION", buildConfigString("CARAPPSTORE_OEM_VEHICLE_PERMISSION"))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

@@ -25,8 +25,6 @@ class RealFileDownloader(
     private val segmentPlanner: SegmentPlanner = SegmentPlanner(),
     /** 当下载源不允许真实 HTTP 时使用的兜底下载器。 */
     private val fallbackDownloader: FileDownloader? = null,
-    /** 每次 HEAD/GET 请求都携带的 CDN 鉴权头；签名 URL 模式保持为空。 */
-    private val requestHeaders: Map<String, String> = emptyMap(),
     /** 建立连接的超时时间。 */
     private val connectTimeoutMs: Int = DEFAULT_CONNECT_TIMEOUT_MS,
     /** 读取响应体的超时时间。 */
@@ -54,15 +52,6 @@ class RealFileDownloader(
     override suspend fun clearTaskCache(taskId: String) = withContext(Dispatchers.IO) {
         store.clearTask(taskId)
         releaseTaskCache(taskId)
-    }
-
-    init {
-        require(requestHeaders.keys.all(HTTP_HEADER_NAME_PATTERN::matches)) {
-            "download request contains an invalid HTTP header name"
-        }
-        require(requestHeaders.values.none { it.contains('\r') || it.contains('\n') }) {
-            "download request contains an invalid HTTP header value"
-        }
     }
 
     /** 分片内存缓存：taskId -> (segmentId -> record)，避免每 32KB 触发全量 JSON 读写。 */
@@ -114,7 +103,19 @@ class RealFileDownloader(
     ) {
         // 目录创建与空间预检都交给 preparePlannedSegments / hasDownloadSpace：
         // 后者取分片目录与目标目录的较小值并计入合并副本，是前者的严格超集。
-        val plannedSegments = preparePlannedSegments(request, totalBytes, meta.supportsRange)
+        val plannedSegments = try {
+            preparePlannedSegments(request, totalBytes, meta.supportsRange)
+        } catch (failure: IOException) {
+            // 目录不可写或分片计划落盘失败属于本地存储故障，不能逃逸到编排层被误归类为未知错误。
+            val code = if (isSpaceExhausted(failure)) DownloadFailureCode.STORAGE_INSUFFICIENT else DownloadFailureCode.STORAGE_IO
+            val message = if (code == DownloadFailureCode.STORAGE_INSUFFICIENT) {
+                DownloaderText.FAILURE_STORAGE_INSUFFICIENT
+            } else {
+                failure.message ?: DownloadFailureCode.STORAGE_IO.displayText
+            }
+            onEvent(DownloadEvent.Failed(code, message))
+            return
+        }
         try {
             if (!hasDownloadSpace(request, totalBytes)) {
                 onEvent(DownloadEvent.Failed(DownloadFailureCode.STORAGE_INSUFFICIENT, DownloaderText.FAILURE_STORAGE_INSUFFICIENT))
@@ -1000,7 +1001,7 @@ class RealFileDownloader(
             if (control?.isStopRequested() == true) {
                 throw IOException("download stopped during redirect")
             }
-            val headers = resolveRequestHeaders(currentUrl, originalUrl = url)
+            val headers = resolveRequestHeaders(currentUrl)
             val connection = openSingleConnection(currentUrl, headers, head, rangeStart, rangeEnd, ifRange)
             // 等待响应头期间同样要能被停止指令打断：readTimeout 最长可达十几秒，
             // 期间没有中断钩子会让「收到取消」迟迟不生效。
@@ -1038,33 +1039,12 @@ class RealFileDownloader(
         }
     }
 
-    /**
-     * 合并固定头与按 URL 动态计算的短期凭证头，并校验注入安全。
-     *
-     * 固定头只随与原始请求同源的跳发送；动态凭证由提供器按目标 URL 自行判断是否下发。
-     */
-    private fun resolveRequestHeaders(url: String, originalUrl: String): Map<String, String> {
-        val staticHeaders = if (sameOrigin(url, originalUrl)) requestHeaders else emptyMap()
-        val headers = staticHeaders + requestHeadersProvider(url)
+    /** 按目标 URL 动态计算短期凭证头并校验注入安全，由提供器自行拒绝跨 origin。 */
+    private fun resolveRequestHeaders(url: String): Map<String, String> {
+        val headers = requestHeadersProvider(url)
         require(headers.keys.all(HTTP_HEADER_NAME_PATTERN::matches) &&
             headers.values.none { it.contains('\r') || it.contains('\n') }) { "Invalid runtime request headers" }
         return headers
-    }
-
-    /** 判断两个 URL 是否同源（协议、主机、端口一致）。 */
-    private fun sameOrigin(first: String, second: String): Boolean {
-        val firstUrl = runCatching { URL(first) }.getOrNull() ?: return false
-        val secondUrl = runCatching { URL(second) }.getOrNull() ?: return false
-        return firstUrl.protocol.equals(secondUrl.protocol, ignoreCase = true) &&
-            firstUrl.host.equals(secondUrl.host, ignoreCase = true) &&
-            effectivePort(firstUrl) == effectivePort(secondUrl)
-    }
-
-    /** 未显式声明端口时按协议取默认端口。 */
-    private fun effectivePort(url: URL): Int = when {
-        url.port != -1 -> url.port
-        url.protocol.equals("https", ignoreCase = true) -> 443
-        else -> 80
     }
 
     /** 构建单次 HTTP 连接；禁用自动重定向，由外层 openConnection 统一手动逐跳跟随。 */

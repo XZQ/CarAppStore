@@ -12,7 +12,6 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.FrameLayout
 import android.widget.Toast
-import com.xzq.appstore.core.logger.AppLogger
 import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
@@ -110,7 +109,7 @@ class MainActivity : AppCompatActivity(), MainNavigator {
             } catch (canceled: CancellationException) {
                 throw canceled
             } catch (failure: Exception) {
-                AppLogger().w("MainActivity", "App initialization failed", failure)
+                appServices.logger.w("MainActivity", "App initialization failed", failure)
                 startupView.setText(R.string.app_initialization_failed)
                 startupView.setOnClickListener {
                     startupView.isEnabled = false
@@ -163,7 +162,7 @@ class MainActivity : AppCompatActivity(), MainNavigator {
             } catch (canceled: CancellationException) {
                 throw canceled
             } catch (failure: Exception) {
-                AppLogger().w("MainActivity", "Unable to refresh installed facts", failure)
+                appServices.logger.w("MainActivity", "Unable to refresh installed facts", failure)
             }
         }
     }
@@ -288,8 +287,8 @@ class MainActivity : AppCompatActivity(), MainNavigator {
                 try {
                     startActivity(intent)
                 } catch (failure: ActivityNotFoundException) {
-                    AppLogger().w("MainActivity", "System settings unavailable", failure)
-                    Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_LONG).show()
+                    appServices.logger.w("MainActivity", "System settings unavailable", failure)
+                    Toast.makeText(this, CommonR.string.settings_unavailable, Toast.LENGTH_LONG).show()
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -353,11 +352,13 @@ class MainActivity : AppCompatActivity(), MainNavigator {
     }
 
     private fun reportInstallLaunchFailure(failure: Exception) {
-        AppLogger().w("MainActivity", "Unable to open installation confirmation", failure)
+        appServices.logger.w("MainActivity", "Unable to open installation confirmation", failure)
         Toast.makeText(this, R.string.install_confirmation_launch_failed, Toast.LENGTH_LONG).show()
     }
 
     private fun observeTaskSummaryStats() {
+        // 仅桌面扩展壳层存在任务摘要栏；手机 / 平板布局不启动周期采样协程。
+        if (optionalTextView(R.id.tvDesktopSummaryTitle) == null || optionalTextView(R.id.tvDesktopSummaryBody) == null) return
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // 下载进度持续推进时也要周期刷新摘要；采样可限频且不会像防抖一样被连续事件长期饿死。

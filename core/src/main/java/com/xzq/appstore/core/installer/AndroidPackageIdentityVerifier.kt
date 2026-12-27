@@ -59,7 +59,7 @@ class AndroidPackageIdentityVerifier(context: Context) : ApkVerifier, InstalledP
             return signatures ?: emptyArray()
         }
         val info = signingInfo ?: return emptyArray()
-        return if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+        return (if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory) ?: emptyArray()
     }
 
     /** 计算证书 DER 字节的 SHA-256 摘要。 */

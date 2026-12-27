@@ -115,10 +115,15 @@ class DeveloperSettingsFragment : BaseFragment() {
         } else if (!config.downloadBaseUrl.startsWith("https://", ignoreCase = true)) {
             items += getString(R.string.ui_debug_production_issue_cdn_https)
         }
-        // 与根 build.gradle.kts 的 verifyProductionConfig 同一口径：固定鉴权头已废弃，目录鉴权只能是 PUBLIC 或 RUNTIME。
+        // 与根 build.gradle.kts 的 verifyProductionConfig 同一口径：固定鉴权头已废弃，
+        // 目录鉴权只能是 PUBLIC/RUNTIME，下载鉴权只能是 SIGNED_URL/RUNTIME。
         val catalogAuthMode = BuildConfig.CARAPPSTORE_CATALOG_AUTH_MODE.trim().uppercase()
         if (config.environment == DownloadEnvironment.PROD && catalogAuthMode !in SUPPORTED_CATALOG_AUTH_MODES) {
             items += getString(R.string.ui_debug_production_issue_catalog_auth)
+        }
+        val downloadAuthMode = BuildConfig.CARAPPSTORE_DOWNLOAD_AUTH_MODE.trim().uppercase()
+        if (config.environment == DownloadEnvironment.PROD && downloadAuthMode !in SUPPORTED_DOWNLOAD_AUTH_MODES) {
+            items += getString(R.string.ui_debug_production_issue_download_auth)
         }
         if (config.environment == DownloadEnvironment.PROD && config.allowMockSource) {
             items += getString(R.string.ui_debug_production_issue_mock)
@@ -171,15 +176,23 @@ class DeveloperSettingsFragment : BaseFragment() {
     private fun bindCacheManagementSection() {
         renderEventLogStatus()
         binding.includeCachePanel.btnClearCache.setOnClickListener {
-            val context = context ?: return@setOnClickListener
-            clearCache(context)
-            Toast.makeText(context, getString(R.string.ui_debug_cache_cleared), Toast.LENGTH_SHORT).show()
+            val appContext = context?.applicationContext ?: return@setOnClickListener
+            viewLifecycleOwner.lifecycleScope.launch {
+                withContext(Dispatchers.IO) { clearCache(appContext) }
+                context?.let { Toast.makeText(it, getString(R.string.ui_debug_cache_cleared), Toast.LENGTH_SHORT).show() }
+            }
         }
         binding.includeCachePanel.btnClearEventLog.setOnClickListener {
-            val context = context ?: return@setOnClickListener
-            eventLogFile(context).delete()
-            renderEventLogStatus()
-            Toast.makeText(context, getString(R.string.ui_debug_event_log_cleared), Toast.LENGTH_SHORT).show()
+            val appContext = context?.applicationContext ?: return@setOnClickListener
+            viewLifecycleOwner.lifecycleScope.launch {
+                withContext(Dispatchers.IO) {
+                    eventLogFile(appContext).delete()
+                    rotatedEventLogFile(appContext).delete()
+                }
+                renderEventLogStatus()
+                renderAnalytics()
+                context?.let { Toast.makeText(it, getString(R.string.ui_debug_event_log_cleared), Toast.LENGTH_SHORT).show() }
+            }
         }
     }
 
@@ -205,6 +218,8 @@ class DeveloperSettingsFragment : BaseFragment() {
     }
 
     private fun eventLogFile(context: Context) = context.filesDir.resolve(FileEventTracker.DEFAULT_EVENT_LOG_FILE_NAME)
+
+    private fun rotatedEventLogFile(context: Context) = context.filesDir.resolve("${FileEventTracker.DEFAULT_EVENT_LOG_FILE_NAME}.1")
 
     /** 兼容 API 26/27 的版本号读取。 */
     private fun readVersionCode(packageInfo: PackageInfo): Long {
@@ -332,6 +347,9 @@ class DeveloperSettingsFragment : BaseFragment() {
 
         /** 生产目录允许的鉴权模式，与 verifyProductionConfig 保持一致。 */
         private val SUPPORTED_CATALOG_AUTH_MODES = setOf("PUBLIC", "RUNTIME")
+
+        /** 生产 CDN 允许的鉴权模式，与 verifyProductionConfig 保持一致。 */
+        private val SUPPORTED_DOWNLOAD_AUTH_MODES = setOf("SIGNED_URL", "RUNTIME")
 
         /** 创建开发设置页实例。 */
         fun newInstance(): DeveloperSettingsFragment = DeveloperSettingsFragment()

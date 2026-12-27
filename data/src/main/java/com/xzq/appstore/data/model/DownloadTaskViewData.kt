@@ -41,4 +41,6 @@ data class DownloadTaskViewData(
     val reasonText: String? = null,
     /** 用于排序的最后更新时间戳。 */
     val updatedAt: Long = 0L,
+    /** 关联应用包名，用于下载完成后直接执行「打开」动作。 */
+    val packageName: String = "",
 )

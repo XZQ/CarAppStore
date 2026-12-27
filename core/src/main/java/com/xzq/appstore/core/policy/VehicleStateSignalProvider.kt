@@ -4,8 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -41,6 +41,8 @@ class BroadcastVehicleStateSignalProvider(
     private val action: String,
     private val parkingExtraName: String,
     private val powerExtraName: String = "",
+    /** 可选 OEM 签名权限；显式配置后才导出接收器以接收跨进程 OEM 广播，防止未授权应用伪造驻车信号。 */
+    broadcastPermission: String = "",
     initialState: VehicleRuntimeState = VehicleRuntimeState(sourceName = "broadcast"),
 ) : VehicleStateSignalProvider {
     private val appContext = context.applicationContext
@@ -63,10 +65,11 @@ class BroadcastVehicleStateSignalProvider(
         require(action.isNotBlank()) { "vehicle broadcast action must not be blank" }
         require(parkingExtraName.isNotBlank()) { "parking extra name must not be blank" }
         val filter = IntentFilter(action)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        val permission = broadcastPermission.trim().ifBlank { null }
+        if (permission != null) {
+            ContextCompat.registerReceiver(appContext, receiver, filter, permission, null, ContextCompat.RECEIVER_EXPORTED)
         } else {
-            appContext.registerReceiver(receiver, filter)
+            ContextCompat.registerReceiver(appContext, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         }
     }
 

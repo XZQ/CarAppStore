@@ -145,6 +145,33 @@ class DefaultUpgradeManagerTest {
     }
 
     @Test
+    fun `等待安装阶段按节流周期复查策略，策略失效时收敛为 POLICY_BLOCKED`() = runBlocking {
+        stateCenter.syncInstalled(TEST_APP_ID, "1.0.0", 1L)
+        repository.saveApk(TEST_APP_ID, File(workDir, "cached.apk").apply { writeBytes(byteArrayOf(1)) }.absolutePath)
+        val policyCenter = ToggleablePolicyCenter()
+        val manager = createManager(
+            policyCenter = policyCenter,
+            apkVerifier = targetVerifier(2L),
+            installManagerOverride = object : InstallManager {
+                override suspend fun install(appId: String): Boolean {
+                    stateCenter.updateInstall(appId, InstallStatus.PENDING_USER_ACTION)
+                    policyCenter.installAllowed = false
+                    return true
+                }
+
+                override suspend fun clearFailed(appId: String) = Unit
+            },
+            pollIntervalMs = 1L,
+        )
+
+        withTimeout(2_000L) { manager.startUpgrade(TEST_APP_ID) }
+
+        val state = stateCenter.snapshot(TEST_APP_ID)
+        assertEquals(UpgradeStatus.FAILED, state.upgradeStatus)
+        assertEquals("POLICY_BLOCKED", state.errorCode)
+    }
+
+    @Test
     fun `duplicate cached upgrade does not treat the old installed version as success`() = runBlocking {
         stateCenter.syncInstalled(TEST_APP_ID, "1.0.0", 1L)
         repository.saveApk(TEST_APP_ID, File(workDir, "cached.apk").apply { writeBytes(byteArrayOf(1)) }.absolutePath)

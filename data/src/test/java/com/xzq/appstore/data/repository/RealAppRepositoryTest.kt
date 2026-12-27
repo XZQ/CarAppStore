@@ -88,6 +88,44 @@ class RealAppRepositoryTest {
     }
 
     @Test
+    fun `getUpgradeInfo falls back to no-upgrade for installed app omitted by catalog`() = runTest {
+        local.saveInstalledApp(com.xzq.appstore.data.model.InstalledApp("removed.app", "com.example.removed", "Removed", "1.2.3", versionCode = 12))
+        val info = repository.getUpgradeInfo("removed.app")
+        assertEquals("removed.app", info.appId)
+        assertEquals("1.2.3", info.latestVersion)
+        assertEquals(12L, info.latestVersionCode)
+        assertEquals(false, info.hasUpgrade)
+    }
+
+    @Test
+    fun `getInstalledAppsSnapshot ignores non-Android catalog items without packageName`() = runTest {
+        val catalogJson = """
+            {
+              "apps": [
+                {
+                  "appId": "ios_only",
+                  "packageName": "",
+                  "supportedPlatforms": ["ios"],
+                  "name": "iOS App",
+                  "versionName": "1.0.0"
+                }
+              ]
+            }
+            """.trimIndent()
+        val remote = AppRemoteDataSource(
+            context = context,
+            sourceCatalog = DownloadSourceCatalog(DownloadEnvironmentConfig()),
+            catalogEndpointUrl = "https://catalog.example.com/catalog.json",
+            httpClient = StubCatalogHttpClient(catalogJson),
+        )
+        val repo = RealAppRepository(remote, local, AppSystemDataSource(context))
+        shadowOf(context as android.app.Application).grantPermissions("android.permission.QUERY_ALL_PACKAGES")
+        val snapshot = repo.getInstalledAppsSnapshot()
+        assertTrue(snapshot.apps.isEmpty())
+        assertTrue(snapshot.confirmedAbsentAppIds.isEmpty())
+    }
+
+    @Test
     fun `markInstalled persists InstalledApp built from remote detail`() = runTest {
         installSystemPackage()
         repository.markInstalled("test_app")

@@ -156,8 +156,10 @@ class SearchViewModel(
             _uiState.update { it.copy(committedQuery = query.keyword) }
             try {
                 val (catalog, apps, prompt) = withContext(ioDispatcher) {
-                    val catalog = if (catalogSnapshot.isEmpty()) appManager.getCatalogApps(CatalogQuery(section = section)) else catalogSnapshot
-                    val apps = appManager.getCatalogApps(query)
+                    val fullQuery = CatalogQuery(section = section)
+                    val catalogLoadedNow = catalogSnapshot.isEmpty()
+                    val catalog = if (catalogLoadedNow) appManager.getCatalogApps(fullQuery) else catalogSnapshot
+                    val apps = if (catalogLoadedNow && query == fullQuery) catalog else appManager.getCatalogApps(query)
                     Triple(catalog, apps.distinctBy { it.appId }, appManager.getPolicyPrompt())
                 }
                 if (generation != requestGeneration) return@launch

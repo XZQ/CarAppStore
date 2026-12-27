@@ -32,20 +32,20 @@
     <string name="static_myapp_profile_level">VIP 会员 · L5 旅途音等级</string>
     <string name="static_myapp_edit_profile">编辑资料</string>
     <string name="static_myapp_loading_assets">正在加载应用资产</string>
-    <string name="static_myapp_vehicle_account">多端账号</string>
+    <string name="static_myapp_multi_device_account">多端账号</string>
     <string name="static_myapp_download_stat">我的下载\n32</string>
     <string name="static_myapp_favorite_stat">我的收藏\n128</string>
     <string name="static_myapp_purchase_stat">购买记录\n18</string>
     <string name="static_myapp_coupon_stat">优惠券\n6</string>
     <string name="static_myapp_membership_default">超级会员 尊享专属特权</string>
-    <string name="static_myapp_membership_vehicle">超级会员 尊享多端同步权益</string>
+    <string name="static_myapp_membership_expanded">超级会员 尊享多端同步权益</string>
     <string name="static_myapp_management_section">应用管理</string>
     <string name="static_myapp_install_default">安装管理\n已安装 56 款应用</string>
     <string name="static_myapp_download_default">下载管理\n正在下载 2 个任务</string>
     <string name="static_myapp_upgrade_default">升级管理\n可更新 8 款应用</string>
-    <string name="static_myapp_install_vehicle">安装管理\n查看安装会话与失败恢复</string>
-    <string name="static_myapp_download_vehicle">下载管理\n暂停、重试与离线队列</string>
-    <string name="static_myapp_upgrade_vehicle">升级管理\n批量升级和版本策略</string>
+    <string name="static_myapp_install_expanded">安装管理\n查看安装会话与失败恢复</string>
+    <string name="static_myapp_download_expanded">下载管理\n暂停、重试与离线队列</string>
+    <string name="static_myapp_upgrade_expanded">升级管理\n批量升级和版本策略</string>
     <string name="static_myapp_services_section">常用服务</string>
     <string name="static_myapp_notifications">消息通知</string>
     <string name="static_myapp_settings">设置中心</string>
@@ -103,9 +103,8 @@
     <string name="ui_go_download_manager">去下载中心</string>
     <string name="ui_upgrade_controls_summary_zero">当前没有待批量升级任务</string>
     <string name="ui_upgrade_start_batch_zero">批量升级 0</string>
-    <string name="ui_upgrade_select_all">全选可升级</string>
-    <string name="ui_weak_net_title">网络较弱</string>
-    <string name="ui_weak_net_desc">当前网络不稳定，下载可能变慢或中断，建议连接 Wi-Fi 后重试</string>
+    <string name="ui_weak_net_title">加载异常</string>
+    <string name="ui_weak_net_desc">任务数据暂不可用，请检查网络或本地存储状态后重试</string>
     <string name="ui_permission_title">需要安装权限</string>
     <string name="ui_permission_desc">安装应用需开启「未知来源」权限，请在系统设置中授予本应用安装权限</string>
     <string name="ui_permission_action">去开启权限</string>
@@ -144,6 +143,7 @@
     <string name="ui_debug_production_issue_cdn_missing">APK CDN 基地址尚未配置。</string>
     <string name="ui_debug_production_issue_cdn_https">生产 APK CDN 必须使用 HTTPS。</string>
     <string name="ui_debug_production_issue_catalog_auth">生产目录未显式选择 PUBLIC 或 RUNTIME 鉴权模式。</string>
+    <string name="ui_debug_production_issue_download_auth">生产 CDN 未显式选择 SIGNED_URL 或 RUNTIME 鉴权模式。</string>
     <string name="ui_debug_production_issue_mock">生产环境不应允许模拟下载源。</string>
     <string name="ui_debug_production_cdn_signed_url">CDN 使用目录下发的短时签名 URL；若协议要求运行时凭证，请改用 RUNTIME 鉴权模式构建。</string>
     <string name="ui_debug_production_cdn_runtime">CDN 使用运行时短期凭证；完整发布前仍须完成令牌签发与刷新接入。</string>
@@ -197,7 +197,7 @@
     <string name="screen_download_manager_title">&#x4e0b;&#x8f7d;&#x7ba1;&#x7406;</string>
     <string name="screen_download_center_name">&#x4e0b;&#x8f7d;&#x4e2d;&#x5fc3;</string>
     <string name="screen_download_extension_title">下载策略</string>
-    <string name="screen_download_extension_hint">控制自动续传、失败重试和当前车况策略。</string>
+    <string name="screen_download_extension_hint">控制自动续传、失败重试和当前策略。</string>
     <string name="screen_install_tasks">&#x5b89;&#x88c5;&#x4efb;&#x52a1;</string>
     <string name="screen_download_tasks">&#x4e0b;&#x8f7d;&#x4efb;&#x52a1;</string>
     <string name="screen_download_primary_label">下载任务</string>
@@ -258,4 +258,5 @@
     <string name="ui_clear_failed_state_format">清除失败 %1$d</string>
     <string name="screen_install_retry_failed_format">重试失败 %1$d</string>
     <string name="screen_install_start_runnable_format">批量安装 %1$d</string>
+    <string name="settings_unavailable">此设备未提供该设置入口，请在系统设置中操作</string>
 </resources>

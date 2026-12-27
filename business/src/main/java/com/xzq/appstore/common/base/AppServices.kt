@@ -2,6 +2,7 @@ package com.xzq.appstore.common.base
 
 import com.xzq.appstore.core.installer.InstallSessionStore
 import com.xzq.appstore.core.installer.InstallUserActionDispatcher
+import com.xzq.appstore.core.logger.AppLogger
 import com.xzq.appstore.core.tracker.EventTracker
 import com.xzq.appstore.data.downloadenv.LocalDownloadEnvironmentProvider
 import com.xzq.appstore.domain.appmanager.AppManager
@@ -49,4 +50,7 @@ interface AppServices {
 
     /** 本地事件打点入口，供壳层和业务动作统一记录曝光、点击和结果。 */
     val eventTracker: EventTracker
+
+    /** 统一日志入口；壳层与页面基类复用容器实例，测试替身可沿用默认实现。 */
+    val logger: AppLogger get() = AppLogger()
 }

@@ -9,7 +9,7 @@ import com.xzq.appstore.data.model.InstallTaskViewData
 import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.data.model.UpgradeTaskViewData
-import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.appmanager.StubAppManager
 import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.state.DefaultStateCenter
@@ -127,6 +127,48 @@ class UpgradeViewModelTest {
     }
 
     @Test
+    fun `带提示文案的待处理升级不计入失败数，与头部统计和重试入口口径一致`() = runTest {
+        val pendingWithNote = TEST_UPGRADE_TASK.copy(reasonText = "无法打开应用")
+        val appManager = object : FakeAppManager() {
+            override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = listOf(pendingWithNote)
+        }
+        val viewModel = UpgradeViewModel(
+            appManager = appManager,
+            stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(),
+            upgradeManager = RecordingUpgradeManager(),
+            ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertEquals(0, viewModel.uiState.value.failedCount)
+        assertEquals(false, viewModel.uiState.value.showFailurePanel)
+        assertEquals(0, viewModel.uiState.value.stats.failedCount)
+    }
+
+    @Test
+    fun `onStartAllRunnable 委托给 startBatchUpgrade 串行执行可升级列表`() = runTest {
+        val upgradeManager = RecordingUpgradeManager()
+        val viewModel = UpgradeViewModel(
+            appManager = FakeAppManager(),
+            stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(),
+            upgradeManager = upgradeManager,
+            ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.onStartAllRunnable()
+        advanceUntilIdle()
+
+        assertEquals(listOf(listOf(TEST_UPGRADE_TASK.appId)), upgradeManager.batchUpgradeCalls)
+        assertEquals(emptyList<String>(), upgradeManager.startedUpgradeAppIds)
+    }
+
+    @Test
     fun `onPrimaryClick 为打开动作时会打开应用`() = runTest {
         val appManager = FakeAppManager()
         val upgradeManager = RecordingUpgradeManager()
@@ -202,42 +244,16 @@ class UpgradeViewModelTest {
         assertEquals(UpgradeScreenState.Loading, viewModel.uiState.value.screenState)
     }
 
-    private open class FakeAppManager : AppManager {
+    private open class FakeAppManager : StubAppManager(TEST_APP_DETAIL) {
         var taskReadFailure: Exception? = null
 
         /** 最近一次被请求打开的包名。 */
         var openedPackageName: String? = null
 
-        override suspend fun getHomeApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getAppDetail(appId: String): AppDetail = TEST_APP_DETAIL
-
-        override suspend fun getMyApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getHomeAppViewData(appId: String): AppViewData? = null
-
-        override suspend fun searchApps(keyword: String): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadManageApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadTasks(): List<DownloadTaskViewData> = emptyList()
-
-        override suspend fun getUpgradeManageApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getInstallTasks(): List<InstallTaskViewData> = emptyList()
-
         override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> {
             taskReadFailure?.let { throw it }
             return listOf(TEST_UPGRADE_TASK, TEST_OPEN_TASK)
         }
-
-        override suspend fun getDownloadTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override suspend fun getInstallTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override fun getPolicyPrompt(): String = ""
 
         override fun openApp(packageName: String): Boolean {
             openedPackageName = packageName
@@ -298,6 +314,9 @@ class UpgradeViewModelTest {
         /** 依次发起过升级的应用。 */
         val startedUpgradeAppIds = mutableListOf<String>()
 
+        /** 通过批量入口发起过的升级列表。 */
+        val batchUpgradeCalls = mutableListOf<List<String>>()
+
         override suspend fun startUpgrade(appId: String) {
             startedUpgradeAppId = appId
             startedUpgradeAppIds += appId
@@ -307,7 +326,10 @@ class UpgradeViewModelTest {
 
         override suspend fun checkAllUpgrades(): List<String> = emptyList()
 
-        override suspend fun startBatchUpgrade(appIds: List<String>) = UpgradeBatchResult()
+        override suspend fun startBatchUpgrade(appIds: List<String>): UpgradeBatchResult {
+            batchUpgradeCalls += appIds
+            return UpgradeBatchResult(succeeded = appIds)
+        }
     }
 
     class MainDispatcherRule(

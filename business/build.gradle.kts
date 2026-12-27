@@ -36,6 +36,10 @@ android {
             isIncludeAndroidResources = true
         }
     }
+
+    testFixtures {
+        enable = true
+    }
 }
 
 dependencies {
@@ -43,12 +47,16 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":data"))
 
+    api(libs.androidx.fragment.ktx)
+    api(libs.androidx.recyclerview)
+
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.fragment.ktx)
-    implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
+
+    testFixturesImplementation(project(":common"))
+    testFixturesImplementation(project(":core"))
+    testFixturesImplementation(project(":data"))
 
     testImplementation(libs.junit4)
     testImplementation(libs.org.json)

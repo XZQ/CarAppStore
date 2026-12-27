@@ -81,7 +81,7 @@ class AppContainer(context: Context) : AppServices {
     private val storagePaths: AppStoragePaths by lazy { AppStoragePaths(appContext) }
 
     /** 日志器，当前作为全局基础能力在壳层统一创建。 */
-    val logger: AppLogger by lazy { AppLogger() }
+    override val logger: AppLogger by lazy { AppLogger() }
 
     /** 打点器，供下载、安装、升级等链路复用。 */
     private val eventTrackerDelegate = lazy { FileEventTracker(storagePaths.eventLogFile, logger = logger) }
@@ -170,6 +170,7 @@ class AppContainer(context: Context) : AppServices {
                 action = action,
                 parkingExtraName = parkingExtra,
                 powerExtraName = BuildConfig.CARAPPSTORE_OEM_POWER_EXTRA.trim(),
+                broadcastPermission = BuildConfig.CARAPPSTORE_OEM_VEHICLE_PERMISSION.trim(),
             )
         } else {
             StaticVehicleStateSignalProvider()

@@ -10,7 +10,7 @@ import com.xzq.appstore.data.model.PolicySettings
 import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.data.model.UpgradeTaskViewData
-import com.xzq.appstore.domain.appmanager.AppManager
+import com.xzq.appstore.domain.appmanager.StubAppManager
 import com.xzq.appstore.domain.download.DownloadManager
 import com.xzq.appstore.domain.install.InstallManager
 import com.xzq.appstore.domain.policy.PolicyCenter
@@ -165,6 +165,32 @@ class DownloadManagerViewModelTest {
     }
 
     @Test
+    fun `onPrimaryClick 为打开动作时会携带包名打开应用`() = runTest {
+        val appManager = FakeAppManager()
+        val viewModel = DownloadManagerViewModel(
+            appManager = appManager,
+            stateCenter = DefaultStateCenter(),
+            downloadManager = RecordingDownloadManager(),
+            installManager = RecordingInstallManager(),
+            upgradeManager = RecordingUpgradeManager(),
+            policyCenter = FakePolicyCenter(),
+            ioDispatcher = mainDispatcherRule.dispatcher,
+        )
+
+        viewModel.onPrimaryClick(
+            TEST_RESUME_TASK.copy(
+                primaryAction = PrimaryAction.OPEN,
+                overallStatus = TaskOverallStatus.COMPLETED,
+                installed = true,
+                packageName = "com.example.completed",
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals("com.example.completed", appManager.openedPackageName)
+    }
+
+    @Test
     fun `load 失败时会进入错误态`() = runTest {
         val viewModel = DownloadManagerViewModel(
             appManager = FailingAppManager(),
@@ -257,7 +283,7 @@ class DownloadManagerViewModelTest {
         assertEquals(DownloadManagerScreenState.Loading, viewModel.uiState.value.screenState)
     }
 
-    private open class FakeAppManager : AppManager {
+    private open class FakeAppManager : StubAppManager(TEST_APP_DETAIL) {
         var taskReadFailure: Exception? = null
 
         /** 最近一次被请求打开的包名。 */
@@ -276,32 +302,16 @@ class DownloadManagerViewModelTest {
         var installStatsQueryCount: Int = 0
             private set
 
-        override suspend fun getHomeApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getAppDetail(appId: String): AppDetail = TEST_APP_DETAIL
-
-        override suspend fun getMyApps(): List<AppViewData> = emptyList()
-
-        override suspend fun getHomeAppViewData(appId: String): AppViewData? = null
-
-        override suspend fun searchApps(keyword: String): List<AppViewData> = emptyList()
-
-        override suspend fun getDownloadManageApps(): List<AppViewData> = emptyList()
-
         override suspend fun getDownloadTasks(): List<DownloadTaskViewData> {
             taskReadFailure?.let { throw it }
             downloadTaskQueryCount += 1
             return listOf(TEST_RESUME_TASK)
         }
 
-        override suspend fun getUpgradeManageApps(): List<AppViewData> = emptyList()
-
         override suspend fun getInstallTasks(): List<InstallTaskViewData> {
             installTaskQueryCount += 1
             return listOf(TEST_OPEN_INSTALL_TASK)
         }
-
-        override suspend fun getUpgradeTasks(): List<UpgradeTaskViewData> = emptyList()
 
         override suspend fun getDownloadTaskStats(): TaskCenterStats {
             downloadStatsQueryCount += 1
@@ -312,10 +322,6 @@ class DownloadManagerViewModelTest {
             installStatsQueryCount += 1
             return TaskCenterStats(completedCount = 1)
         }
-
-        override suspend fun getUpgradeTaskStats(): TaskCenterStats = TaskCenterStats()
-
-        override fun getPolicyPrompt(): String = ""
 
         override fun openApp(packageName: String): Boolean {
             openedPackageName = packageName

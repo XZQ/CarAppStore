@@ -262,6 +262,7 @@ class DefaultAppManager(
                 installed = state.installStatus == InstallStatus.INSTALLED,
                 reasonText = buildReasonText(task.failureCode, state.errorMessage ?: task.failureMessage),
                 updatedAt = task.updatedAt,
+                packageName = home?.packageName.orEmpty(),
             )
         }.sortedWith(compareBy<DownloadTaskViewData> { downloadTaskBucket(it) }.thenByDescending { it.updatedAt })
     }

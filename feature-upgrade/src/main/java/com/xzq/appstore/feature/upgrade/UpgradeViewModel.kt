@@ -88,14 +88,16 @@ class UpgradeViewModel(
         }
     }
 
-    /** 批量启动当前筛选范围内所有可执行升级任务。 */
+    /** 批量启动当前筛选范围内所有可执行升级任务；走 UpgradeManager.startBatchUpgrade 保持串行与策略门控。 */
     fun onStartAllRunnable() {
         launchOperation {
             withContext(ioDispatcher) {
-                val runnable = appManager.getUpgradeTasks().filter {
-                    (it.primaryAction == PrimaryAction.UPGRADE) && selectedFilter.matches(it.overallStatus)
+                val runnable = appManager.getUpgradeTasks()
+                    .filter { it.primaryAction == PrimaryAction.UPGRADE && selectedFilter.matches(it.overallStatus) }
+                    .map { it.appId }
+                if (runnable.isNotEmpty()) {
+                    upgradeManager.startBatchUpgrade(runnable)
                 }
-                runnable.forEach { task -> primaryActionExecutor.execute(task.appId, task.primaryAction, task.packageName) }
             }
             refresh()
         }
@@ -129,7 +131,8 @@ class UpgradeViewModel(
             withContext(ioDispatcher) {
                 val allTasks = appManager.getUpgradeTasks()
                 val visible = allTasks.filter { selectedFilter.matches(it.overallStatus) }
-                val failedCount = allTasks.count { !it.reasonText.isNullOrBlank() }
+                // 按总状态判定失败数，与头部 stats.failedCount 和 onRetryFailed() 保持同一口径。
+                val failedCount = allTasks.count { it.overallStatus == TaskOverallStatus.FAILED }
                 val runnableCount = visible.count { it.primaryAction == PrimaryAction.UPGRADE }
                 UpgradeUiState(
                     tasks = visible,

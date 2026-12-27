@@ -40,7 +40,7 @@ class RealFileDownloaderTest {
     @Test
     fun `携带鉴权头时同源重定向被跟随且逐跳重新携带凭证`() = runBlocking {
         // 使用中性自定义头，避免 JDK HttpURLConnection 对 Authorization 的特殊处理影响断言。
-        TestFixture(0, 0, ByteArray(TEST_TOTAL_BYTES.toInt()), requestHeaders = mapOf("X-Test-Download-Proof" to "Bearer test-token")).use { fixture ->
+        TestFixture(0, 0, ByteArray(TEST_TOTAL_BYTES.toInt()), requestHeadersProvider = { mapOf("X-Test-Download-Proof" to "Bearer test-token") }).use { fixture ->
             fixture.server.redirectPathToLocation = "/demo.apk" to fixture.server.urlForPath("/final.apk")
             val events = mutableListOf<DownloadEvent>()
             fixture.downloader.download(fixture.request, DownloadExecutionControl()) { events += it }
@@ -72,7 +72,7 @@ class RealFileDownloaderTest {
 
     @Test
     fun `重定向次数超过上限时失败而不是死循环`() = runBlocking {
-        TestFixture(0, 0, ByteArray(TEST_TOTAL_BYTES.toInt()), requestHeaders = mapOf("X-Test-Download-Proof" to "Bearer test-token")).use { fixture ->
+        TestFixture(0, 0, ByteArray(TEST_TOTAL_BYTES.toInt()), requestHeadersProvider = { mapOf("X-Test-Download-Proof" to "Bearer test-token") }).use { fixture ->
             fixture.server.redirectPathToLocation = "/demo.apk" to fixture.server.url
             val events = mutableListOf<DownloadEvent>()
             fixture.downloader.download(fixture.request, DownloadExecutionControl()) { events += it }
@@ -148,7 +148,7 @@ class RealFileDownloaderTest {
             headDelayMs = 0L,
             bodyChunkDelayMs = 0L,
             payload = ByteArray(TEST_TOTAL_BYTES.toInt()) { 23 },
-            requestHeaders = mapOf("X-Test-Download-Proof" to "expected-header-value"),
+            requestHeadersProvider = { mapOf("X-Test-Download-Proof" to "expected-header-value") },
         )
 
         fixture.use {
@@ -730,8 +730,6 @@ class RealFileDownloaderTest {
         requestLastModified: String? = null,
         /** 合并前测试钩子。 */
         beforeMergeHook: ((segments: List<DownloadSegmentRecord>, finalFile: File) -> Unit)? = null,
-        /** 注入到 HEAD/GET 请求的测试鉴权头。 */
-        requestHeaders: Map<String, String> = emptyMap(),
         /** Running 事件发射节流间隔；默认 0 关闭节流，保持既有用例逐块断言的确定性。 */
         runningEventIntervalMs: Long = 0L,
         contentRangeOverride: String? = null,
@@ -782,7 +780,6 @@ class RealFileDownloaderTest {
             maxParallelSegments = 1,
             maxSegmentRetryCount = 0,
             beforeMergeHook = beforeMergeHook,
-            requestHeaders = requestHeaders,
             runningEventIntervalMs = runningEventIntervalMs,
             availableSpace = availableSpace,
             requestHeadersProvider = requestHeadersProvider,

@@ -59,11 +59,12 @@ class InstallSessionReconciler(
     /** 执行一次冷启动安装会话对账。 */
     fun reconcile(): InstallSessionReconciliationResult {
         val ownedSessionIds = platformSessionGateway.ownedSessionIds()
-        val records = sessionStore.readAll().associateBy { it.sessionId }
+        val allRecords = sessionStore.readAll()
+        val records = allRecords.associateBy { it.sessionId }
         var completedSessionCount = 0
         var interruptedSessionCount = 0
         var abandonedPlatformSessionCount = 0
-        sessionStore.getRecoverableSessions().forEach { record ->
+        allRecords.filter { InstallSessionStatus.isRecoverable(it.status) }.forEach { record ->
             if (isInstalledTarget(record)) {
                 sessionStore.updateStatus(record.sessionId, InstallSessionStatus.CALLBACK_SUCCESS, 100)
                 completedSessionCount += 1

@@ -315,8 +315,10 @@ class DefaultUpgradeManager(
 
     /** 等待安装阶段进入终态，超时返回 null。 */
     private suspend fun awaitInstallResult(appId: String, targetVersionCode: Long): InstallAwaitResult? = withTimeoutOrNull(waitTimeoutMs) {
+        var ticksSincePolicyCheck = 0
         while (true) {
             delay(pollIntervalMs)
+            ticksSincePolicyCheck++
             val state = stateCenter.snapshot(appId)
             when (state.installStatus) {
                 InstallStatus.INSTALLED -> if (state.installedVersionCode >= targetVersionCode) {
@@ -331,9 +333,12 @@ class DefaultUpgradeManager(
                 }
                 else -> Unit
             }
-            // 等待系统确认期间车况可能变化（例如开始行车）：及时收敛为策略拦截，而不是继续安装。
-            if (!policyCenter.canInstall(appId).allow) {
-                return@withTimeoutOrNull InstallAwaitResult.POLICY_BLOCKED
+            // 与下载等待阶段保持一致，按固定节奏复查策略，避免等待系统确认页期间每 200ms 触发一次策略检查。
+            if (ticksSincePolicyCheck >= POLICY_CHECK_EVERY_TICKS) {
+                ticksSincePolicyCheck = 0
+                if (!policyCenter.canInstall(appId).allow) {
+                    return@withTimeoutOrNull InstallAwaitResult.POLICY_BLOCKED
+                }
             }
         }
         error("安装等待循环不应在未返回终态时结束")

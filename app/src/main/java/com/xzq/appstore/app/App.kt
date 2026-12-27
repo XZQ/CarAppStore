@@ -4,6 +4,7 @@ import android.app.Application
 import com.xzq.appstore.common.base.AppContainerProvider
 import com.xzq.appstore.common.base.AppServices
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /**
@@ -30,10 +31,10 @@ class App : Application(), AppContainerProvider {
         appContainer.startInitialization()
     }
 
-    /** 关闭旧容器并按最新持久化配置重新装配全局依赖。 */
-    suspend fun reloadAppContainer() {
+    /** 关闭旧容器并按最新持久化配置重新装配全局依赖；不可被调用方页面销毁中断，防止留下已关闭的容器。 */
+    suspend fun reloadAppContainer() = withContext(NonCancellable) {
         withContext(Dispatchers.IO) { appContainer.shutdown() }
-        appContainer = AppContainer(this)
+        appContainer = AppContainer(this@App)
         appContainer.startInitialization()
     }
 }

@@ -81,7 +81,11 @@ class DownloadManagerViewModel(
     /** 处理下载任务主按钮点击。 */
     fun onPrimaryClick(item: DownloadTaskViewData) {
         launchOperation {
-            primaryActionExecutor.execute(appId = item.appId, action = item.primaryAction)
+            primaryActionExecutor.execute(
+                appId = item.appId,
+                action = item.primaryAction,
+                packageName = item.packageName.takeIf { it.isNotBlank() },
+            )
             refresh()
         }
     }

@@ -70,13 +70,6 @@ class UpgradeFragment : BaseTaskCenterFragment() {
         controlsController?.bindHandlers(
             ThreeActionHandlers(onPrimary = viewModel::onStartAllRunnable, onSecondary = viewModel::onRetryFailed, onTertiary = navigator::openMyApps),
         )
-        // 批量升级全选：勾选即对所有可运行升级项发起批量升级。
-        controlBinding.checkboxSelectAll.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) {
-                viewModel.onStartAllRunnable()
-                controlBinding.checkboxSelectAll.isChecked = false
-            }
-        }
         bindEmptyHandlers(emptyPanelBinding = binding.emptyPanel, onPrimary = navigator::openHome, onSecondary = navigator::openMyApps)
         // 失败面板按钮不随状态变化，视图创建时一次性绑定，避免每次状态排放重复设置 listener。
         bindFailureHandlers(failureBinding = binding.failurePanel, onPrimary = viewModel::onRetryFailed, onSecondary = viewModel::onStartAllRunnable)

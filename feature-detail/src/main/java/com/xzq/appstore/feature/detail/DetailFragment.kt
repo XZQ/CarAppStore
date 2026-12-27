@@ -91,10 +91,10 @@ class DetailFragment : BaseFragment() {
                         boundScreenState = state.screenState
                         bindStaticDetail(state)
                     }
-                    appInfoBinding.tvDetailHero.visibility = if (state.screenState == DetailScreenState.Content) {
-                        View.VISIBLE
-                    } else {
-                        View.GONE
+                    // 头图与兜底文案的互斥显隐在内容态交给 AppImageLoader 管理，不能每次进度刷新都把兜底文案强制设回可见。
+                    if (state.screenState != DetailScreenState.Content) {
+                        appInfoBinding.ivDetailHero.visibility = View.GONE
+                        appInfoBinding.tvDetailHero.visibility = View.GONE
                     }
                     appInfoBinding.tvDetailMeta.visibility = if (state.screenState == DetailScreenState.Content) {
                         View.VISIBLE
@@ -125,7 +125,12 @@ class DetailFragment : BaseFragment() {
         val appInfoBinding = binding.includeDetailAppInfo
         appInfoBinding.tvDetailName.text = state.appDetail?.name ?: getString(R.string.screen_detail_empty_name)
         appInfoBinding.tvDetailHero.text = buildHeroText(state)
-        AppImageLoader.load(appInfoBinding.ivDetailHero, state.appDetail?.bannerUrl.orEmpty(), appInfoBinding.tvDetailHero)
+        if (state.screenState == DetailScreenState.Content) {
+            AppImageLoader.load(appInfoBinding.ivDetailHero, state.appDetail?.bannerUrl.orEmpty(), appInfoBinding.tvDetailHero)
+        } else {
+            appInfoBinding.ivDetailHero.visibility = View.GONE
+            appInfoBinding.tvDetailHero.visibility = View.GONE
+        }
         appInfoBinding.tvDetailInitial.text = state.appDetail?.iconText?.ifBlank {
             state.appDetail?.name.firstDisplayChar()
         }.orEmpty()

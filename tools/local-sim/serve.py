@@ -16,8 +16,29 @@ class RangeHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, directory: str, **kwargs):
         super().__init__(*args, directory=directory, **kwargs)
 
+    def _file_etag(self, path: str) -> str | None:
+        try:
+            st = os.stat(path)
+        except OSError:
+            return None
+        if not os.path.isfile(path):
+            return None
+        return f'"{st.st_size:x}-{st.st_mtime_ns:x}"'
+
+    def send_head(self):
+        # RealFileDownloader requires a strong ETag before enabling Range/resume.
+        self._response_etag = self._file_etag(self.translate_path(self.path))
+        try:
+            return super().send_head()
+        finally:
+            self._response_etag = None
+
     def end_headers(self):
         self.send_header("Accept-Ranges", "bytes")
+        etag = getattr(self, "_response_etag", None)
+        if etag:
+            self.send_header("ETag", etag)
+            self._response_etag = None
         super().end_headers()
 
     def do_GET(self):
@@ -26,6 +47,12 @@ class RangeHandler(http.server.SimpleHTTPRequestHandler):
         if match is None:
             return super().do_GET()
         path = self.translate_path(self.path)
+        etag = self._file_etag(path)
+        if etag is None:
+            return super().do_GET()
+        if_range = self.headers.get("If-Range")
+        if if_range and if_range.strip() != etag:
+            return super().do_GET()
         try:
             file_size = os.path.getsize(path)
             start = int(match.group(1))
@@ -42,6 +69,7 @@ class RangeHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("ETag", etag)
         self.end_headers()
         self.wfile.write(payload)
 

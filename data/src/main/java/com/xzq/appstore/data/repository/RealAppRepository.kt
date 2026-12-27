@@ -48,14 +48,19 @@ class RealAppRepository(
 
     /** 镜像与目录只解析包名，安装和卸载事实始终来自系统；查询失败直接交给调用者保留旧态。 */
     override suspend fun getInstalledAppsSnapshot(): InstalledAppsSnapshot {
-        local.getInstalledApps().forEach { knownAppsByPackage[it.packageName] = it.toAppInfo() }
+        local.getInstalledApps().forEach {
+            if (it.packageName.isNotBlank()) knownAppsByPackage[it.packageName] = it.toAppInfo()
+        }
         val catalog = try { remote.getHomeApps() } catch (canceled: CancellationException) {
             throw canceled
         } catch (failure: Exception) {
             logger.w(TAG, "Catalog unavailable while refreshing installed facts", failure)
             emptyList()
         }
-        catalog.forEach { knownAppsByPackage[it.packageName] = it }
+        catalog.forEach {
+            // 纯展示的其他平台目录项允许包名为空，不能写入包名索引触发无效 PackageManager 查询。
+            if (it.packageName.isNotBlank()) knownAppsByPackage[it.packageName] = it
+        }
         val knownApps = knownAppsByPackage.toMap()
         val installed = system.queryInstalledApps(knownApps.keys).map { item ->
             val app = knownApps.getValue(item.packageName)
@@ -98,8 +103,19 @@ class RealAppRepository(
         local.clearDownloadedApk(appId)
     }
 
-    /** 获取升级信息。 */
-    override suspend fun getUpgradeInfo(appId: String): UpgradeInfo = remote.getUpgradeInfo(appId)
+    /** 获取升级信息；远端目录不可达或已下架时对已安装应用按无可用升级兜底，避免离线/下架拖垮全部列表页。 */
+    override suspend fun getUpgradeInfo(appId: String): UpgradeInfo = runCatching { remote.getUpgradeInfo(appId) }.getOrElse { throwable ->
+        if (throwable is CancellationException) throw throwable
+        logger.d(TAG, "getUpgradeInfo remote failed: ${throwable.message}, fallback to local")
+        val installed = local.getInstalledApps().firstOrNull { it.appId == appId } ?: throw throwable
+        UpgradeInfo(
+            appId = appId,
+            latestVersion = installed.versionName,
+            latestVersionCode = installed.versionCode,
+            hasUpgrade = false,
+            changelog = "",
+        )
+    }
 
     /** 保存 staged upgrade 目标版本。 */
     override suspend fun stageUpgrade(appId: String, versionName: String) {

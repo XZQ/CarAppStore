@@ -58,7 +58,7 @@
             android:layout_height="44dp"
             android:background="@drawable/bg_primary_button"
             android:gravity="center"
-            android:text="@string/static_myapp_vehicle_account"
+            android:text="@string/static_myapp_multi_device_account"
             android:textColor="@color/car_text_primary"
             android:textSize="@dimen/text_md"
             android:textStyle="bold" />
@@ -124,7 +124,7 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/spacing_18dp"
                     android:paddingEnd="@dimen/spacing_18dp"
-                    android:text="@string/static_myapp_membership_vehicle"
+                    android:text="@string/static_myapp_membership_expanded"
                     android:textColor="@color/car_text_primary"
                     android:textSize="@dimen/text_lg"
                     android:textStyle="bold" />
@@ -143,21 +143,21 @@
                     style="@style/MyManagerCard"
                     android:layout_width="match_parent"
                     android:layout_marginTop="@dimen/spacing_10dp"
-                    android:text="@string/static_myapp_install_vehicle" />
+                    android:text="@string/static_myapp_install_expanded" />
 
                 <TextView
                     android:id="@+id/btnDownloadManager"
                     style="@style/MyManagerCard"
                     android:layout_width="match_parent"
                     android:layout_marginTop="@dimen/spacing_10dp"
-                    android:text="@string/static_myapp_download_vehicle" />
+                    android:text="@string/static_myapp_download_expanded" />
 
                 <TextView
                     android:id="@+id/btnUpgradeManager"
                     style="@style/MyManagerCard"
                     android:layout_width="match_parent"
                     android:layout_marginTop="@dimen/spacing_10dp"
-                    android:text="@string/static_myapp_upgrade_vehicle" />
+                    android:text="@string/static_myapp_upgrade_expanded" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 

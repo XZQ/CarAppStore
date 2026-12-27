@@ -534,6 +534,69 @@ class DefaultDownloadManagerTest {
         assertEquals(DownloadStatus.FAILED, harness.stateCenter.snapshot(TEST_APP_ID).downloadStatus)
     }
 
+    @Test
+    fun `REMOTE_FILE_CHANGED 后重试会清除旧 eTag、lastModified 与进度并重新拉取`() = runBlocking {
+        val harness = TestHarness(
+            configureRepository = {
+                saveDownloadPreferences(DownloadPreferences(autoResumeOnLaunch = false, autoRetryEnabled = false, maxAutoRetryCount = 2))
+                saveDownloadTask(
+                    buildDownloadTaskRecord(
+                        status = DownloadStatus.FAILED,
+                        progress = 40,
+                        targetFilePath = getOrCreateDownloadFile(TEST_APP_ID).absolutePath,
+                        downloadedBytes = TEST_DOWNLOADED_BYTES,
+                        totalBytes = TEST_TOTAL_BYTES,
+                        retryCount = 1,
+                    ).copy(
+                        failureCode = DownloadFailureCode.REMOTE_FILE_CHANGED.name,
+                        failureMessage = DownloadFailureCode.REMOTE_FILE_CHANGED.displayText,
+                        eTag = "\"v1\"",
+                        lastModified = "Mon, 01 Jan 2026 00:00:00 GMT",
+                    ),
+                )
+            },
+        )
+
+        harness.manager.startDownload(TEST_APP_ID)
+        assertTrue(harness.downloader.startedLatch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+        val request = requireNotNull(harness.downloader.lastRequest)
+        assertEquals(listOf("download-$TEST_APP_ID"), harness.downloader.clearedTaskIds)
+        assertEquals(null, request.eTag)
+        assertEquals(null, request.lastModified)
+        assertEquals(0L, request.downloadedBytes)
+        assertEquals(0L, request.totalBytes)
+        harness.manager.pauseDownload(TEST_APP_ID)
+    }
+
+    @Test
+    fun `cancelDownload 会清除旧 eTag 与 lastModified，避免后续重新下载误判远端变更`() = runBlocking {
+        val harness = TestHarness(
+            configureRepository = {
+                saveDownloadPreferences(DownloadPreferences(autoResumeOnLaunch = false, autoRetryEnabled = false, maxAutoRetryCount = 2))
+                saveDownloadTask(
+                    buildDownloadTaskRecord(
+                        status = DownloadStatus.PAUSED,
+                        progress = 40,
+                        targetFilePath = getOrCreateDownloadFile(TEST_APP_ID).absolutePath,
+                        downloadedBytes = TEST_DOWNLOADED_BYTES,
+                        totalBytes = TEST_TOTAL_BYTES,
+                        retryCount = 0,
+                    ).copy(
+                        eTag = "\"v1\"",
+                        lastModified = "Mon, 01 Jan 2026 00:00:00 GMT",
+                    ),
+                )
+            },
+        )
+
+        harness.manager.cancelDownload(TEST_APP_ID)
+
+        val canceled = requireNotNull(harness.repository.getDownloadTask(TEST_APP_ID))
+        assertEquals(DownloadStatus.CANCELED, canceled.status)
+        assertEquals(null, canceled.eTag)
+        assertEquals(null, canceled.lastModified)
+    }
+
     /** 等待条件成立，避免后台下载协程的异步写回造成断言竞争。 */
     private suspend fun waitUntil(predicate: suspend () -> Boolean) {
         repeat(MAX_WAIT_RETRY_COUNT) {
@@ -672,6 +735,7 @@ class DefaultDownloadManagerTest {
         private val runningEventCount: Int = 1,
     ) : FileDownloader {
         val clearedTaskIds = mutableListOf<String>()
+        @Volatile var lastRequest: DownloadRequest? = null
         override suspend fun clearTaskCache(taskId: String) { clearedTaskIds += taskId }
         /** 实际启动下载流程的次数。 */
         val startCount = AtomicInteger(0)
@@ -686,6 +750,7 @@ class DefaultDownloadManagerTest {
         var stopEmissionGate: CompletableDeferred<Unit>? = null
 
         override suspend fun download(request: DownloadRequest, control: DownloadExecutionControl, onEvent: suspend (DownloadEvent) -> Unit) {
+            lastRequest = request
             startCount.incrementAndGet()
             startedLatch.countDown()
             val resumedBytes = if (request.downloadedBytes >= TEST_DOWNLOADED_BYTES) {

@@ -25,7 +25,7 @@ object AppImageLoader {
      * @param fallbackView 失败或空地址时显示的兜底视图，通常为首字母 TextView
      */
     fun load(imageView: ImageView, source: String, fallbackView: TextView? = null) {
-        val normalized = source.trim()
+        val normalized = normalizeSource(source)
         if (normalized.isBlank()) {
             imageView.dispose()
             showFallback(imageView, fallbackView)
@@ -50,9 +50,22 @@ object AppImageLoader {
         }
     }
 
+    /** 把应用约定的 asset:// 转为 Coil 支持的 file:///android_asset/ URI。 */
+    fun normalizeSource(source: String): String {
+        val trimmed = source.trim()
+        if (trimmed.startsWith(ASSET_SCHEME, ignoreCase = true)) {
+            val assetPath = trimmed.substring(ASSET_SCHEME.length).trimStart('/')
+            return if (assetPath.isBlank()) "" else ANDROID_ASSET_PREFIX + assetPath
+        }
+        return trimmed
+    }
+
     private fun showFallback(imageView: ImageView, fallbackView: TextView?) {
         imageView.setImageDrawable(null)
         imageView.visibility = View.GONE
         fallbackView?.visibility = View.VISIBLE
     }
+
+    private const val ASSET_SCHEME = "asset://"
+    private const val ANDROID_ASSET_PREFIX = "file:///android_asset/"
 }
