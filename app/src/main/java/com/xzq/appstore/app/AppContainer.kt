@@ -161,10 +161,10 @@ class AppContainer(context: Context) : AppServices {
     /** 当前仓库交付 Android 客户端，其他平台客户端应在各自装配入口替换该值。 */
     private val platformCapabilities = ClientPlatformCapabilities()
 
-    /** OEM 车载策略仅在广播动作与驻车字段都配置完整时启用。 */
+    /** OEM 车载策略仅在广播动作与驻车字段都配置完整时启用；口径与信号提供者一致（先 trim 再判空）。 */
     private val vehicleInstallPolicyEnabled: Boolean by lazy {
-        BuildConfig.CARAPPSTORE_OEM_VEHICLE_ACTION.isNotBlank() &&
-            BuildConfig.CARAPPSTORE_OEM_PARKING_EXTRA.isNotBlank()
+        BuildConfig.CARAPPSTORE_OEM_VEHICLE_ACTION.trim().isNotEmpty() &&
+            BuildConfig.CARAPPSTORE_OEM_PARKING_EXTRA.trim().isNotEmpty()
     }
 
     /** 可选车况信号提供者；通用平台使用静态兜底但不会启用驻车限制。 */

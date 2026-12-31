@@ -235,7 +235,7 @@ class DownloadManagerViewModel(
     }
 
     /** 重新计算页面所需的下载中心 UI 状态。
-     * 重计算涉及本地存储读写（任务记录/偏好）与目录解析，统一切到 IO 线程，避免阻塞主线程造成车机卡顿/ANR。 */
+     * 重计算涉及本地存储读写（任务记录/偏好）与目录解析，统一切到 IO 线程，避免阻塞主线程造成界面卡顿/ANR。 */
     private suspend fun refresh(showLoading: Boolean = false) {
         if (showLoading) {
             _uiState.update { it.copy(screenState = DownloadManagerScreenState.Loading) }

@@ -170,7 +170,7 @@ class HttpUrlConnectionAppCatalogHttpClient(
         private const val MAX_CATALOG_BODY_BYTES = 4L * 1024L * 1024L
         private const val READ_BUFFER_BYTES = 8 * 1024
 
-        // 车机弱网下 1.5s 几乎必超时，导致 HTTP 缓存形同虚设；放宽到 8s/15s。
+        // 弱网下 1.5s 几乎必超时，导致 HTTP 缓存形同虚设；放宽到 8s/15s。
         private const val CONNECT_TIMEOUT_MILLIS = 8_000
         private const val READ_TIMEOUT_MILLIS = 15_000
         private const val HTTP_SERVER_ERROR_THRESHOLD = 500

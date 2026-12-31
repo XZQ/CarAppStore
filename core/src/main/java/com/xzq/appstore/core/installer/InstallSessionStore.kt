@@ -69,13 +69,6 @@ class InstallSessionStore(
         return latest
     }
 
-    /** 获取启动恢复时需要处理的安装会话。 */
-    fun getRecoverableSessions(): List<InstallSessionRecord> {
-        return readAll().filter { record ->
-            InstallSessionStatus.isRecoverable(record.status)
-        }
-    }
-
     /** 获取允许用户一键重试的安装会话。 */
     fun getRetryableSessions(): List<InstallSessionRecord> {
         return readAll().filter {

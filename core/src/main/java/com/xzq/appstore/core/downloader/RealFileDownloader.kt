@@ -636,7 +636,9 @@ class RealFileDownloader(
         val buffer = ByteArray(chunkBytes)
         var segmentDownloaded = existingBytes
         var bytesUntilSpaceCheck = 0L
-        val startedAt = System.currentTimeMillis()
+        // 速度采样属于耗时测量，必须用单调钟：墙钟被 NTP/GPS 回拨时 elapsed 会失真，
+        // 进而把下载速度放大或压到 0；与同文件其他节流逻辑保持一致。
+        val startedAtNanos = System.nanoTime()
         var read = input.read(buffer)
         while (read >= 0) {
             control.currentStopReason()?.let { reason ->
@@ -671,7 +673,7 @@ class RealFileDownloader(
             bytesUntilSpaceCheck -= read
             segmentDownloaded += read
             saveSegmentRecord(request, segment, segmentDownloaded, DownloaderText.STATUS_RUNNING, retryCount = attempt)
-            val elapsedMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
+            val elapsedMs = ((System.nanoTime() - startedAtNanos) / NANOS_PER_MS).coerceAtLeast(1L)
             val speed = ((segmentDownloaded - existingBytes).coerceAtLeast(1L) * SPEED_CALCULATION_BASE / elapsedMs).coerceAtLeast(1L)
             onProgress(speed)
             read = input.read(buffer)
