@@ -4,9 +4,7 @@ plugins {
 }
 
 fun configValue(name: String): String =
-    (project.findProperty(name) as String?)
-        ?: System.getenv(name)
-        ?: ""
+    (providers.gradleProperty(name).orNull ?: providers.environmentVariable(name).orNull).orEmpty()
 
 fun buildConfigString(name: String): String {
     val escaped = configValue(name)
@@ -32,16 +30,6 @@ android {
         buildConfigField("String", "CARAPPSTORE_DOWNLOAD_PROD_BASE_URL", buildConfigString("CARAPPSTORE_DOWNLOAD_PROD_BASE_URL"))
         buildConfigField("String", "CARAPPSTORE_CATALOG_AUTH_MODE", buildConfigString("CARAPPSTORE_CATALOG_AUTH_MODE"))
         buildConfigField("String", "CARAPPSTORE_DOWNLOAD_AUTH_MODE", buildConfigString("CARAPPSTORE_DOWNLOAD_AUTH_MODE"))
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "consumer-rules.pro",
-            )
-        }
     }
 
     compileOptions {

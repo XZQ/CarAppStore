@@ -32,7 +32,9 @@ data class DownloadEnvironmentConfig(
     val catalogRequestHeaders: Map<String, String> = emptyMap(),
     /** 当前环境下 APK 下载基地址，用于构造未显式配置应用的默认下载 URL。 */
     val downloadBaseUrl: String = "https://example.com",
+    /** 目录请求是否改用运行时短期凭证，由生产认证模式决定。 */
     val runtimeCatalogAuthentication: Boolean = false,
+    /** APK 下载请求是否改用运行时短期凭证，由生产认证模式决定。 */
     val runtimeDownloadAuthentication: Boolean = false,
 ) {
     companion object {

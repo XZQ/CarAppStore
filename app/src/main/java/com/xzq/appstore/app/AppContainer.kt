@@ -109,12 +109,21 @@ class AppContainer(context: Context) : AppServices {
 
     /** 生产认证接入层写入短期令牌；两种 audience 独立管理，不保存到磁盘或构建配置。 */
     val catalogCredentials by lazy {
-        com.xzq.appstore.core.auth.RuntimeBearerCredentials(if (downloadEnvConfig.runtimeCatalogAuthentication)
-            requireNotNull(downloadEnvConfig.catalogEndpointUrl) else null)
+        val endpointUrl = if (downloadEnvConfig.runtimeCatalogAuthentication) {
+            requireNotNull(downloadEnvConfig.catalogEndpointUrl) {
+                "RUNTIME 目录鉴权要求配置 CARAPPSTORE_CATALOG_PROD_URL"
+            }
+        } else null
+        com.xzq.appstore.core.auth.RuntimeBearerCredentials(endpointUrl)
     }
     val downloadCredentials by lazy {
-        com.xzq.appstore.core.auth.RuntimeBearerCredentials(if (downloadEnvConfig.runtimeDownloadAuthentication)
-            downloadEnvConfig.downloadBaseUrl else null)
+        val baseUrl = if (downloadEnvConfig.runtimeDownloadAuthentication) {
+            require(downloadEnvConfig.downloadBaseUrl.isNotBlank()) {
+                "RUNTIME 下载鉴权要求配置 CARAPPSTORE_DOWNLOAD_PROD_BASE_URL"
+            }
+            downloadEnvConfig.downloadBaseUrl
+        } else null
+        com.xzq.appstore.core.auth.RuntimeBearerCredentials(baseUrl)
     }
 
     /** 远端数据源，根据当前下载环境切换下载源目录。 */

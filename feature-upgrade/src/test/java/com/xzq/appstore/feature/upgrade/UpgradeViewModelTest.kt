@@ -2,10 +2,7 @@ package com.xzq.appstore.feature.upgrade
 
 import com.xzq.appstore.common.ui.StatusTone
 import com.xzq.appstore.data.model.AppDetail
-import com.xzq.appstore.data.model.AppViewData
 import com.xzq.appstore.data.model.DownloadPreferences
-import com.xzq.appstore.data.model.DownloadTaskViewData
-import com.xzq.appstore.data.model.InstallTaskViewData
 import com.xzq.appstore.data.model.TaskCenterStats
 import com.xzq.appstore.data.model.TaskOverallStatus
 import com.xzq.appstore.data.model.UpgradeTaskViewData

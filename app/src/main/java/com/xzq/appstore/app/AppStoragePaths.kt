@@ -29,5 +29,6 @@ class AppStoragePaths(context: Context) {
     /** 远端商店目录缓存元数据文件。 */
     val remoteCatalogCacheMetadataFile: File = appContext.filesDir.resolve("remote_catalog_cache.meta.json")
 
+    /** 本地事件打点日志文件。 */
     val eventLogFile: File = appContext.filesDir.resolve(FileEventTracker.DEFAULT_EVENT_LOG_FILE_NAME)
 }

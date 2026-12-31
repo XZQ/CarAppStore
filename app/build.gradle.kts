@@ -3,11 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-fun configValue(name: String): String {
-    return (project.findProperty(name) as String?)
-        ?: System.getenv(name)
-        ?: ""
-}
+fun configValue(name: String): String =
+    (providers.gradleProperty(name).orNull ?: providers.environmentVariable(name).orNull).orEmpty()
 
 fun buildConfigString(name: String): String {
     val escaped = configValue(name)

@@ -6,10 +6,6 @@ import com.xzq.appstore.data.model.AppViewData
 import com.xzq.appstore.data.model.CatalogQuery
 import com.xzq.appstore.common.navigation.CatalogSection
 import com.xzq.appstore.data.model.DownloadPreferences
-import com.xzq.appstore.data.model.DownloadTaskViewData
-import com.xzq.appstore.data.model.InstallTaskViewData
-import com.xzq.appstore.data.model.TaskCenterStats
-import com.xzq.appstore.data.model.UpgradeTaskViewData
 import com.xzq.appstore.domain.appmanager.AppManager
 import com.xzq.appstore.domain.appmanager.StubAppManager
 import com.xzq.appstore.domain.download.DownloadManager
